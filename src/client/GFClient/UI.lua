@@ -99,6 +99,12 @@ function UI.setQuest(title, objectives)
 	quest.Visible = title ~= ""
 end
 
+-- 목록은 그대로 두고 제목(현재 목표)만 바꾸기
+function UI.setQuestTitle(title)
+	questTitle.Text = title
+	quest.Visible = title ~= ""
+end
+
 function UI.check(id, done)
 	local l = questLines[id]
 	if l then

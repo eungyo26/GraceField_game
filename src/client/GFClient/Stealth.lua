@@ -1,0 +1,183 @@
+-- Stealth : S10 야간 은신. 마마가 MamaPath(M1, M2, ...)를 순찰하며
+-- 시야(거리·각도·가림 여부)와 발소리로 엠마를 감지한다. (문서 S10-3 ~ S10-5)
+--
+-- Stealth.run(onTick) : 미니게임 시작. 반환 { returned = 가위 반납 여부, caught = 발각 여부 }
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local Config = require(script.Parent.Config)
+local State = require(script.Parent.State)
+local UI = require(script.Parent.UI)
+local World = require(script.Parent.World)
+local Movement = require(script.Parent.Movement)
+local Interaction = require(script.Parent.Interaction)
+
+local S = {}
+
+local function sensitivity()
+	local s = State.stats.suspicion
+	for _, pair in ipairs(Config.Stealth.Sensitivity) do
+		if s <= pair[1] then
+			return pair[2]
+		end
+	end
+	return 1.8
+end
+
+local function inHideSpot(pos)
+	for _, z in ipairs(World.folder("HideSpots"):GetChildren()) do
+		if z:IsA("BasePart") and World.isInside(z, pos) then
+			return true
+		end
+	end
+	return false
+end
+
+local function canSee(mama, eyePos, lookDir, targetPos)
+	local cfg = Config.Stealth
+	local toTarget = targetPos - eyePos
+	local dist = toTarget.Magnitude
+	if dist > cfg.ViewDistance then
+		return false
+	end
+	local flat = Vector3.new(toTarget.X, 0, toTarget.Z)
+	local look = Vector3.new(lookDir.X, 0, lookDir.Z)
+	if flat.Magnitude > 0.1 and look.Magnitude > 0.1 then
+		local angle = math.deg(math.acos(math.clamp(flat.Unit:Dot(look.Unit), -1, 1)))
+		if angle > cfg.ViewAngle / 2 then
+			return false
+		end
+	end
+	-- 벽·가구에 가려지는지 확인
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { mama, Players.LocalPlayer.Character, World.folder("Zones"), World.folder("HideSpots") }
+	local hit = workspace:Raycast(eyePos, toTarget, params)
+	return hit == nil
+end
+
+function S.run()
+	local cfg = Config.Stealth
+	local mama = World.npc("Mama", "마마")
+	local path = World.path("MamaPath", "M")
+	if #path == 0 then
+		local o = World.position(mama)
+		path = { o, o + Vector3.new(30, 0, 0) } -- 임시: 좌우 왕복
+	end
+	local hipY = World.position(mama).Y - path[1].Y
+	mama:PivotTo(CFrame.new(path[1] + Vector3.new(0, hipY, 0)))
+
+	local result = { returned = false, caught = false }
+	local risk = 0
+	local stage = 0 -- 0 순찰, 1 경계, 2 수색, 3 발각 직전
+	local target = 2
+	local pauseUntil = 0
+
+	-- 가위 돌려놓기
+	local cabinet = World.point("S10_ToolCabinet")
+	local prompt = Interaction.prompt(cabinet, "가위 돌려놓기", { hold = cfg.ReturnHold })
+	prompt.Triggered:Connect(function()
+		if result.caught then
+			return
+		end
+		result.returned = true
+		State.addItem("scissors", -1)
+		prompt:Destroy()
+		UI.check("scissors", true)
+		UI.toast("엠마(속마음) '됐다! 이제 돌아가기만 하면 돼.'", 3)
+	end)
+	prompt.PromptButtonHoldBegan:Connect(function()
+		Movement.lock()
+	end)
+	prompt.PromptButtonHoldEnded:Connect(function()
+		Movement.unlock()
+	end)
+
+	local bedroom = World.zone("Z_Bedroom")
+	local leftBedroom = false
+	Movement.showStamina = true
+
+	while true do
+		local dt = RunService.Heartbeat:Wait()
+		local r = World.root()
+		if not r then
+			continue
+		end
+
+		-- 순찰 이동 (경계 이상이면 잠깐 멈추고 엠마 쪽을 본다)
+		local mpos = mama:GetPivot().Position
+		local lookDir = mama:GetPivot().LookVector
+		if stage >= 1 and os.clock() < pauseUntil then
+			local toward = Vector3.new(r.Position.X, mpos.Y, r.Position.Z)
+			if (toward - mpos).Magnitude > 0.1 then
+				mama:PivotTo(CFrame.lookAt(mpos, toward))
+			end
+		else
+			local goal = path[target] + Vector3.new(0, hipY, 0)
+			local diff = Vector3.new(goal.X - mpos.X, 0, goal.Z - mpos.Z)
+			local speed = cfg.MamaSpeed * (State.stats.suspicion >= 60 and 1.2 or 1)
+			if diff.Magnitude < 0.5 then
+				target = target % #path + 1
+			else
+				local step = diff.Unit * math.min(diff.Magnitude, speed * dt)
+				mama:PivotTo(CFrame.lookAt(mpos + step, mpos + step + diff.Unit))
+			end
+		end
+
+		-- 감지
+		local eye = mama:GetPivot().Position + Vector3.new(0, 1.5, 0)
+		local hidden = Movement.mode == "Crouch" and inHideSpot(r.Position)
+		local seen = not hidden and canSee(mama, eye, mama:GetPivot().LookVector, r.Position)
+		local heard = (r.Position - mpos).Magnitude <= Movement.noiseRadius()
+		local sens = sensitivity()
+		local d = 0
+		if seen then
+			d += (Movement.mode == "Crouch" and cfg.RiseSeenCrouch or cfg.RiseSeen) * sens
+		end
+		if heard then
+			d += cfg.RiseNoise * sens
+		end
+		if not seen and not heard then
+			d -= hidden and cfg.FallHidden or cfg.Fall
+		end
+		risk = math.clamp(risk + d * dt, 0, 100)
+
+		local newStage = risk >= 80 and 3 or risk >= 50 and 2 or risk >= 25 and 1 or 0
+		if newStage > stage then
+			if newStage == 1 then
+				UI.toast("마마 \"……무슨 소리지?\"", 2.5)
+			elseif newStage == 2 then
+				UI.toast("마마 \"누구 있니?\"", 2.5)
+			elseif newStage == 3 then
+				UI.toast("(구두 소리가 가까워진다…)", 2)
+			end
+			pauseUntil = os.clock() + 2
+		end
+		stage = newStage
+		UI.setBar("발각 위험도", risk, 100, true, Color3.fromRGB(220, 80, 70))
+
+		-- 발각
+		if risk >= 100 then
+			result.caught = true
+			break
+		end
+
+		-- 공동침실 복귀 (한 번 나갔다가 다시 들어오면 종료)
+		local inside = World.isInside(bedroom, r.Position)
+		if not inside then
+			leftBedroom = true
+		elseif leftBedroom and result.returned then
+			break
+		end
+	end
+
+	if prompt.Parent then
+		prompt:Destroy()
+	end
+	Movement.showStamina = false
+	UI.setBar("발각 위험도", 0, 100, false)
+	return result
+end
+
+return S
