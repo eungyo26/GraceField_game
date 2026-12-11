@@ -52,6 +52,35 @@ local function zoneCamera(pos)
 	return nil
 end
 
+-- 벽 가림 처리: 카메라와 캐릭터 사이 파트를 이 클라이언트에서만 반투명하게
+local faded = {} -- [part] = true
+local FADE = 0.75
+
+local function updateOcclusion(camPos, r)
+	local char = r.Parent
+	local ignore = { char }
+	local gfNpc = workspace:FindFirstChild("GF")
+	local targets = { r.Position, r.Position + Vector3.new(0, 2.5, 0) }
+	local ok, parts = pcall(function()
+		return workspace.CurrentCamera:GetPartsObscuringTarget(targets, ignore)
+	end)
+	local now = {}
+	if ok and parts then
+		for _, part in ipairs(parts) do
+			if part:IsA("BasePart") and part.Transparency < 0.95 and not (gfNpc and part:IsDescendantOf(gfNpc) and part.Parent and part.Parent:FindFirstChildOfClass("Humanoid")) then
+				now[part] = true
+				part.LocalTransparencyModifier = FADE
+			end
+		end
+	end
+	for part in pairs(faded) do
+		if not now[part] and part.Parent then
+			part.LocalTransparencyModifier = 0
+		end
+	end
+	faded = now
+end
+
 function Cam.start()
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.FieldOfView = Config.Camera.FOV
@@ -71,6 +100,7 @@ function Cam.start()
 		end
 		current = current:Lerp(goal, math.clamp(dt * Config.Camera.Smooth, 0, 1))
 		camera.CFrame = current
+		updateOcclusion(current.Position, r)
 	end)
 end
 

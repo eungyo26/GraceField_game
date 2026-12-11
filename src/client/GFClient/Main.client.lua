@@ -15,4 +15,12 @@ Movement.start()
 Cam.start()
 task.wait(1)
 
-Scenes.run(Config.DebugStartScene)
+-- 에러가 나면 Output 창에 원인과 줄 번호를 자세히 출력
+local ok, err = xpcall(function()
+	Scenes.run(Config.DebugStartScene)
+end, function(e)
+	return tostring(e) .. "\n" .. debug.traceback()
+end)
+if not ok then
+	warn("[GF] 장면 실행 중 오류:\n" .. err)
+end
