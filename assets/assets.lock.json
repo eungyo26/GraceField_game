@@ -1,0 +1,26 @@
+{
+  "characters/emma_front": {
+    "hash": "9639da064dfd8f443fa6e18637339e59ee638970a032227354424e3658a0d8b1",
+    "id": "133983771437513"
+  },
+  "characters/emma_back": {
+    "hash": "a0f106acb04894a3cd31967bd7ec7ccb1fc8c49f26b9b5849f02e27082fe5db7",
+    "id": "74408271523639"
+  },
+  "characters/emma_left": {
+    "hash": "76a03378d7977de2afb087115663fc76e3e5fcc57661906fe6358f0fe6987b09",
+    "id": "127095208105920"
+  },
+  "characters/emma_right": {
+    "hash": "b4f4df9dbb7b09150fbbb098fb282b2f91156c15105282a51d7c3c2cf8509744",
+    "id": "110660914693362"
+  },
+  "characters/emma_walk_left": {
+    "hash": "80b8ea7800aa91333eb4295bd6b8a5fd8e103c26d29a9475a20a75dfec48b9cc",
+    "id": "95511486283814"
+  },
+  "characters/emma_walk_right": {
+    "hash": "920eed70195500c5821a21077864e5e0635b4e2c8299992c1ca8c1ff794eaef2",
+    "id": "129381917825406"
+  }
+}

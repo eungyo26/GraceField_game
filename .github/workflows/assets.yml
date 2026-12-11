@@ -1,0 +1,38 @@
+# assets/ 에 PNG를 올리면(push) 자동으로 Roblox에 업로드하고 AssetIds.lua를 갱신해 커밋한다.
+name: Upload assets to Roblox
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "assets/**.png"
+      - "tools/upload_assets.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: assets
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Upload new/changed images
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          ROBLOX_USER_ID: ${{ vars.ROBLOX_USER_ID }}
+          ROBLOX_GROUP_ID: ${{ vars.ROBLOX_GROUP_ID }}
+        run: python tools/upload_assets.py
+      - name: Commit IDs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/assets.lock.json src/client/GFClient/AssetIds.lua
+          git diff --cached --quiet || (git commit -m "Update asset IDs [skip ci]" && git push)

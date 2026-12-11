@@ -28,20 +28,30 @@ Config.Camera = {
 
 -- 2D 캐릭터 이미지 (Studio에 업로드 후 "rbxassetid://숫자"로 채우기)
 -- 비어 있으면 기본 Roblox 캐릭터가 그대로 보인다.
+-- 이미지 ID는 AssetIds.lua(자동 생성)에서 가져온다. assets/ 폴더 경로 = 이름
+local okIds, AssetIds = pcall(require, script.Parent.AssetIds)
+if not okIds then
+	AssetIds = {}
+end
+local function asset(name, fallback)
+	return AssetIds[name] or fallback or ""
+end
+Config.asset = asset
+
 Config.Sprites = {
 	Emma = {
-		front = "rbxassetid://133983771437513",
-		back = "rbxassetid://74408271523639",
-		left = "rbxassetid://127095208105920",
-		right = "rbxassetid://110660914693362",
+		front = asset("characters/emma_front", "rbxassetid://133983771437513"),
+		back = asset("characters/emma_back", "rbxassetid://74408271523639"),
+		left = asset("characters/emma_left", "rbxassetid://127095208105920"),
+		right = asset("characters/emma_right", "rbxassetid://110660914693362"),
 	},
 }
 -- 걷기 프레임 시트 (한 장에 프레임 여러 개, 격자). 비어 있으면 위 정지 그림 + 흔들림 모션으로 대체
 -- 파일: assets/characters/emma_walk_left.png, emma_walk_right.png (256px x 8프레임, 4열 2행)
 Config.SpriteSheets = {
 	Emma = {
-		left = { image = "rbxassetid://95511486283814", cols = 4, rows = 2, count = 8, cell = 256 },
-		right = { image = "rbxassetid://129381917825406", cols = 4, rows = 2, count = 8, cell = 256 },
+		left = { image = asset("characters/emma_walk_left", "rbxassetid://95511486283814"), cols = 4, rows = 2, count = 8, cell = 256 },
+		right = { image = asset("characters/emma_walk_right", "rbxassetid://129381917825406"), cols = 4, rows = 2, count = 8, cell = 256 },
 	},
 }
 Config.SpriteFPS = { Walk = 10, Run = 15, Crouch = 7 }
