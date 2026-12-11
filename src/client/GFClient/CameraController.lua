@@ -7,7 +7,18 @@ local RunService = game:GetService("RunService")
 local Config = require(script.Parent.Config)
 local World = require(script.Parent.World)
 
+local UserInputService = game:GetService("UserInputService")
+
 local Cam = {}
+local distance = Config.Camera.Distance or 110
+
+-- Pitch·Yaw·Distance로 카메라 위치(캐릭터 기준) 계산
+function Cam.offset()
+	local c = Config.Camera
+	local p, y = math.rad(c.Pitch or 35), math.rad(c.Yaw or 45)
+	local horiz = distance * math.cos(p)
+	return Vector3.new(-math.sin(y) * horiz, distance * math.sin(p), math.cos(y) * horiz)
+end
 local camera = workspace.CurrentCamera
 local override = nil
 local current = nil
@@ -122,7 +133,8 @@ local function updateRoofs(r)
 	local up = workspace:Raycast(r.Position, Vector3.new(0, 60, 0), params)
 	local indoors = up ~= nil and up.Instance ~= workspace.Terrain
 	-- 카메라 쪽 방향 (수평)
-	local camDir = Vector3.new(cfg.Offset.X, 0, cfg.Offset.Z).Unit
+	local off = Cam.offset()
+	local camDir = Vector3.new(off.X, 0, off.Z).Unit
 	local wallR = cfg.IndoorWallRadius or 30
 	for part in pairs(allParts) do
 		local pos = part.Position
@@ -193,6 +205,13 @@ local function updateOcclusion(camPos, r)
 end
 
 function Cam.start()
+	-- 마우스 휠로 거리 조절
+	UserInputService.InputChanged:Connect(function(input, gp)
+		if input.UserInputType == Enum.UserInputType.MouseWheel and not gp then
+			local c = Config.Camera
+			distance = math.clamp(distance - input.Position.Z * 8, c.MinDistance or 70, c.MaxDistance or 160)
+		end
+	end)
 	buildPartList()
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.FieldOfView = Config.Camera.FOV
@@ -204,8 +223,8 @@ function Cam.start()
 		end
 		local goal = override or zoneCamera(r.Position)
 		if not goal then
-			local target = r.Position
-			goal = CFrame.lookAt(target + Config.Camera.Offset, target)
+			local target = r.Position + Vector3.new(0, (Config.Camera.LookHeight or 2) - 3, 0)
+			goal = CFrame.lookAt(target + Cam.offset(), target)
 		end
 		if not current then
 			current = goal
