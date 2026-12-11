@@ -10,7 +10,7 @@ Config.DebugStartScene = 1
 -- 카메라 (2.5D 쿼터뷰)
 Config.Camera = {
 	-- 2.5D 쿼터뷰: 멀리서 좁은 화각으로 찍어서 원근 왜곡을 줄임 (거의 평행 투영처럼 보이게)
-	Pitch = 35, -- 내려다보는 각도(도). 30~45 추천. 클수록 위에서 본 느낌
+	Pitch = 28, -- 내려다보는 각도(도). 25~45. 작을수록 옆에서 본 느낌. 클수록 위에서 본 느낌
 	Yaw = 45, -- 대각선 방향(도). 45 = 정석 쿼터뷰
 	Distance = 110, -- 캐릭터와 카메라 거리. 마우스 휠로 MinDistance~MaxDistance 사이 조절
 	MinDistance = 70,
@@ -46,7 +46,7 @@ Config.SpriteSheets = {
 }
 Config.SpriteFPS = { Walk = 10, Run = 15, Crouch = 7 }
 Config.SpriteSize = Vector2.new(5, 5) -- studs (가로, 세로)
-Config.SpriteTilt = 20 -- 캐릭터 판자를 카메라 반대쪽으로 기울이는 각도(도). 0 = 똑바로 섬, 클수록 위에서 본 느낌이 줄어듦
+Config.SpriteTilt = 12 -- 캐릭터 판자를 카메라 반대쪽으로 기울이는 각도(도). 0 = 똑바로 섬, 클수록 위에서 본 느낌이 줄어듦
 Config.SpriteBob = 0.35
 -- 걷기 모션. 방향마다 그림을 여러 장 주면 { "rbxassetid://1", "rbxassetid://2" } 처럼 넣으면 번갈아 재생됨
 Config.SpriteAnim = {
