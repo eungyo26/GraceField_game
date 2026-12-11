@@ -8,6 +8,30 @@ local Cam = require(GF.CameraController)
 local Scenes = require(GF.Scenes)
 
 local player = Players.LocalPlayer
+
+-- 예전 프로토타입 스크립트(GraceField*, EmmaVisual*)가 남아 있으면 이 클라이언트에서 꺼 버린다
+local function disableOld(container)
+	if not container then
+		return
+	end
+	for _, s in ipairs(container:GetDescendants()) do
+		if (s:IsA("LocalScript") or s:IsA("Script")) and not s:IsDescendantOf(GF)
+			and (s.Name:match("^GraceField") or s.Name:match("^EmmaVisual")) then
+			s.Disabled = true
+			warn("[GF] 예전 스크립트를 껐어요: " .. s:GetFullName() .. " (Studio에서 지워 주세요)")
+		end
+	end
+end
+disableOld(player:FindFirstChild("PlayerScripts"))
+disableOld(player:FindFirstChild("PlayerGui"))
+local pg = player:FindFirstChild("PlayerGui")
+if pg then
+	for _, g in ipairs(pg:GetChildren()) do
+		if g:IsA("ScreenGui") and g.Name ~= "GF_UI" and g.Name:match("^GraceField") then
+			g.Enabled = false
+		end
+	end
+end
 local char = player.Character or player.CharacterAdded:Wait()
 char:WaitForChild("HumanoidRootPart")
 
