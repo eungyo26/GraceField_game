@@ -54,7 +54,7 @@ end
 
 -- 벽 가림 처리: 카메라와 캐릭터 사이 파트를 이 클라이언트에서만 반투명하게
 local faded = {} -- [part] = true
-local FADE = 0.75
+local FADE = 0.92
 
 local function updateOcclusion(camPos, r)
 	local char = r.Parent

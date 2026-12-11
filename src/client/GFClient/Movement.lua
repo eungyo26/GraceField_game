@@ -24,10 +24,42 @@ local sprite = nil -- ImageLabel
 local spriteGui = nil
 local bobT = 0
 
+-- PlayerModule이 없거나 늦게 뜨면 멈추지 않도록, 못 찾으면 WalkSpeed 0으로 잠그는 방식으로 대체
+local fallbackControls = {
+	Disable = function()
+		local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if h then
+			h:SetAttribute("GF_Locked", true)
+			h.WalkSpeed = 0
+		end
+	end,
+	Enable = function()
+		local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if h then
+			h:SetAttribute("GF_Locked", nil)
+		end
+	end,
+}
+
 local function getControls()
 	if not controls then
-		local pm = require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule"))
-		controls = pm:GetControls()
+		local ok, result = pcall(function()
+			local ps = player:WaitForChild("PlayerScripts", 3)
+			local mod = ps and ps:WaitForChild("PlayerModule", 3)
+			if not mod then
+				return nil
+			end
+			return require(mod):GetControls()
+		end)
+		if ok and result then
+			controls = result
+		else
+			warn("[GF] PlayerModule을 못 찾아서 WalkSpeed 잠금으로 대체합니다")
+			controls = {
+				Disable = function() fallbackControls.Disable() end,
+				Enable = function() fallbackControls.Enable() end,
+			}
+		end
 	end
 	return controls
 end
@@ -155,7 +187,7 @@ local function step(dt)
 	end
 
 	local base = (M.mode == "Run" and cfg.Run) or (M.mode == "Crouch" and cfg.Crouch) or cfg.Walk
-	hum.WalkSpeed = base * speedFactor()
+	hum.WalkSpeed = (locked > 0) and 0 or base * speedFactor()
 	hum.JumpPower = 0 -- 점프 없음
 	hum.JumpHeight = 0
 

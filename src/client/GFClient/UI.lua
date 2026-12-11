@@ -72,7 +72,7 @@ end
 
 ---------------------------------------------------------------- 퀘스트 패널
 local quest = new("Frame", {
-	Position = UDim2.fromOffset(20, 20),
+	Position = UDim2.fromOffset(20, 80), -- 왼쪽 위 로블록스 기본 버튼 아래로
 	Size = UDim2.fromOffset(360, 60),
 	AutomaticSize = Enum.AutomaticSize.Y,
 	BackgroundColor3 = BG,
