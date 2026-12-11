@@ -39,6 +39,14 @@ Movement.start()
 Cam.start()
 task.wait(1)
 
+-- 배치 도구 (F2). PlaceMode면 장면을 시작하지 않고 바로 연다
+local Placer = require(GF.Placer)
+if Config.PlaceMode then
+	Placer.open()
+	print("[GF] 배치 모드: 장면 진행 없이 배치 도구만 켭니다 (Config.PlaceMode = false 로 끄기)")
+	return
+end
+
 -- 에러가 나면 Output 창에 원인과 줄 번호를 자세히 출력
 local ok, err = xpcall(function()
 	Scenes.run(Config.DebugStartScene)

@@ -6,6 +6,8 @@ local Config = {}
 
 -- 테스트용: 시작할 장면 번호 (1 = S01부터, 10 = S10 야간 은신부터)
 Config.DebugStartScene = 1
+-- true면 장면 진행 없이 자유롭게 돌아다니며 배치 도구(F2)만 사용
+Config.PlaceMode = true
 
 -- 카메라 (2.5D 쿼터뷰)
 Config.Camera = {

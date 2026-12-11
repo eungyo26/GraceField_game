@@ -68,6 +68,8 @@ local function makePlaceholder(folderName, name, isZone)
 	p.Transparency = isZone and 0.6 or 0.2
 	p.Size = isZone and Vector3.new(8, 6, 8) or Vector3.new(2, 2, 2)
 	p.Position = pos + Vector3.new(0, isZone and 0 or 1, 0)
+	p.CanQuery = false
+	p:SetAttribute("GF_Placeholder", true)
 	p.Parent = ensureFolder(folderName)
 	label(p, name)
 	warn(("[World] %s/%s 이(가) 맵에 없어 임시 블록을 만들었습니다."):format(folderName, name))
@@ -154,6 +156,7 @@ function World.npc(name, displayName)
 	p.Position = spawnOrigin() + Vector3.new(-12, 2.5, -12)
 	p.Parent = model
 	model.PrimaryPart = p
+	model:SetAttribute("GF_Placeholder", true)
 	model.Parent = f
 	label(p, displayName or name)
 	warn("[World] NPC/" .. name .. " 이(가) 없어 임시 블록을 만들었습니다.")
