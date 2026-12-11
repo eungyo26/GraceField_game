@@ -8,6 +8,8 @@ local Config = {}
 Config.DebugStartScene = 1
 -- true면 장면 진행 없이 자유롭게 돌아다니며 배치 도구(F2)만 사용
 Config.PlaceMode = false
+-- 처음 시작할 때 타이틀 화면 보여 주기 (DebugStartScene = 1 일 때만)
+Config.ShowTitle = true
 
 -- 카메라 (2.5D 쿼터뷰)
 Config.Camera = {
@@ -114,7 +116,24 @@ Config.Activity = {
 Config.ExamSetsIntellect = true -- true면 시험 점수가 지력이 된다 (기말 PPT: "지력 = 최근 시험 점수")
 
 -- 시간대 (Lighting.ClockTime)
-Config.Clock = { S01 = 7.5, S02 = 8, S03 = 9, S04 = 12, S05 = 14, S06 = 15, S08 = 17.5, S09 = 21, S10 = 23 }
+Config.Clock = { S01 = 7.5, S02 = 8, S03 = 9, S04 = 12, S05 = 14, S06 = 15, S08 = 17.5, S09 = 21, S10 = 23, S11 = 23.5 }
+
+-- 시간대 분위기 (조명). 장면 → 프리셋
+Config.AtmosphereByScene = { S01 = "Morning", S02 = "Morning", S03 = "Day", S04 = "Day", S05 = "Day", S06 = "Day", S07 = "Day", S08 = "Evening", S09 = "Night", S10 = "Night", S11 = "Night" }
+Config.Atmosphere = {
+	Morning = { Brightness = 2.2, Ambient = Color3.fromRGB(150, 140, 130), OutdoorAmbient = Color3.fromRGB(170, 160, 150), Tint = Color3.fromRGB(255, 246, 232), Saturation = 0.05, Exposure = 0.02 },
+	Day = { Brightness = 2.5, Ambient = Color3.fromRGB(140, 140, 140), OutdoorAmbient = Color3.fromRGB(160, 160, 160), Tint = Color3.fromRGB(255, 255, 255), Saturation = 0, Exposure = 0 },
+	Evening = { Brightness = 1.6, Ambient = Color3.fromRGB(130, 100, 90), OutdoorAmbient = Color3.fromRGB(150, 110, 90), Tint = Color3.fromRGB(255, 215, 180), Saturation = 0.1, Exposure = -0.02 },
+	Night = { Brightness = 0.6, Ambient = Color3.fromRGB(55, 60, 85), OutdoorAmbient = Color3.fromRGB(60, 65, 95), Tint = Color3.fromRGB(190, 200, 255), Saturation = -0.25, Exposure = -0.06 },
+}
+
+-- 소리 (에셋 받으면 "rbxassetid://숫자" 채우기. 비어 있으면 무음)
+Config.Sounds = {
+	BgmVolume = 0.35,
+	SfxVolume = 0.6,
+	BGM = { Morning = "", Day = "", Library = "", Evening = "", Night = "", Tension = "" },
+	SFX = { Click = "", Page = "", Alert = "", Danger = "", Caught = "", Success = "", Bell = "", Door = "" },
+}
 
 -- S02 아침 식사 (임시)
 Config.Meal = {

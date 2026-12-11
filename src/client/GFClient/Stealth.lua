@@ -12,6 +12,7 @@ local UI = require(script.Parent.UI)
 local World = require(script.Parent.World)
 local Movement = require(script.Parent.Movement)
 local Interaction = require(script.Parent.Interaction)
+local Sound = require(script.Parent.Sound)
 
 local S = {}
 
@@ -117,6 +118,7 @@ function S.run()
 			return
 		end
 		result.returned = true
+		Sound.play("Success")
 		State.addItem("scissors", -1)
 		prompt:Destroy()
 		UI.check("scissors", true)
@@ -207,6 +209,7 @@ function S.run()
 
 		local newStage = risk >= 80 and 3 or risk >= 50 and 2 or risk >= 25 and 1 or 0
 		if newStage > stage then
+			Sound.play(newStage >= 2 and "Danger" or "Alert")
 			if newStage == 1 then
 				UI.toast("마마 \"……무슨 소리지?\"", 2.5)
 			elseif newStage == 2 then

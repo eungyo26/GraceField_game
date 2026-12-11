@@ -13,6 +13,8 @@ local I = require(script.Parent.Interaction)
 local MG = require(script.Parent.Minigames)
 local Stealth = require(script.Parent.Stealth)
 local D = require(script.Parent.Dialogue)
+local Atmos = require(script.Parent.Atmosphere)
+local Sound = require(script.Parent.Sound)
 
 local Scenes = {}
 
@@ -28,9 +30,8 @@ local function goal(text)
 end
 
 local function clock(scene)
-	if Config.Clock[scene] then
-		Lighting.ClockTime = Config.Clock[scene]
-	end
+	Atmos.set(scene, 2)
+	Sound.bgm((Config.AtmosphereByScene or {})[scene])
 end
 
 local function openNoteAndWait()
@@ -287,6 +288,7 @@ end
 ---------------------------------------------------------------- S07
 local cluePrompts = {}
 local function S07()
+	Sound.bgm("Library")
 	talk(D.S07_Enter)
 
 	-- 단서 조사 (선택, 순서 자유)
@@ -359,6 +361,7 @@ end
 
 ---------------------------------------------------------------- S09
 local function S09()
+	clock("S09")
 	Movement.lock()
 	UI.play(D.S09_Start)
 	UI.play(State.flag("LATE") and D.S09_Late or D.S09_OnTime)
@@ -372,8 +375,35 @@ end
 
 ---------------------------------------------------------------- S10
 local function S10()
+	Sound.bgm("Tension")
 	talk(D.S10_Start)
-	local res = Stealth.run()
+	local startPos = World.root() and World.root().CFrame
+	local res
+	while true do
+		res = Stealth.run()
+		if not res.caught then
+			break
+		end
+		-- 발각: 다시 시도하거나 그대로 진행 (문서: 게임오버 후 S10 처음부터)
+		Sound.play("Caught")
+		UI.fade(true, 0.8, "마마에게 들켰다…")
+		local pick = UI.choose({ "다시 시도 (밤 처음부터)", "그대로 진행" }, nil, "어떻게 할까?")
+		if pick == 2 then
+			UI.fade(false, 0.5)
+			break
+		end
+		if not res.returned then
+			-- 가위를 못 돌려놨으면 그대로 다시
+		else
+			State.addItem("scissors", 1) -- 반납 전 상태로 되돌림
+			UI.check("scissors", false)
+		end
+		local r = World.root()
+		if r and startPos then
+			r.CFrame = startPos
+		end
+		UI.fade(false, 0.8)
+	end
 	State.setResult("scissorsReturned", res.returned)
 	State.setResult("caught", res.caught)
 	if res.caught then
@@ -433,8 +463,81 @@ Scenes.order = { S01, S02, S03, S04, S05, S06, S07, S08, S09, S10, S11 }
 Scenes.names = { "S01", "S02", "S03", "S04", "S05", "S06", "S07", "S08", "S09", "S10", "S11" }
 
 -- startAt: 테스트용 시작 장면 번호 (1~11). Config.DebugStartScene 로 지정
+local function titleScreen()
+	Movement.lock()
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "GF_Title"
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 100
+	gui.Parent = game.Players.LocalPlayer:WaitForChild("PlayerGui")
+	local bg = Instance.new("Frame")
+	bg.Size = UDim2.fromScale(1, 1)
+	bg.BackgroundColor3 = Color3.fromRGB(18, 16, 14)
+	bg.Parent = gui
+	local title = Instance.new("TextLabel")
+	title.AnchorPoint = Vector2.new(0.5, 0.5)
+	title.Position = UDim2.fromScale(0.5, 0.38)
+	title.Size = UDim2.fromOffset(800, 120)
+	title.BackgroundTransparency = 1
+	title.Font = Enum.Font.Merriweather
+	title.Text = "GRACE FIELD"
+	title.TextSize = 84
+	title.TextColor3 = Color3.fromRGB(240, 220, 170)
+	title.Parent = bg
+	local sub = title:Clone()
+	sub.Position = UDim2.fromScale(0.5, 0.5)
+	sub.Size = UDim2.fromOffset(800, 40)
+	sub.Font = Enum.Font.Gotham
+	sub.Text = "준비의 하루 — DAY X"
+	sub.TextSize = 26
+	sub.TextColor3 = Color3.fromRGB(200, 190, 170)
+	sub.Parent = bg
+	local btn = Instance.new("TextButton")
+	btn.AnchorPoint = Vector2.new(0.5, 0.5)
+	btn.Position = UDim2.fromScale(0.5, 0.68)
+	btn.Size = UDim2.fromOffset(260, 60)
+	btn.BackgroundColor3 = Color3.fromRGB(200, 150, 70)
+	btn.Font = Enum.Font.GothamBold
+	btn.Text = "시작하기"
+	btn.TextSize = 24
+	btn.TextColor3 = Color3.new(1, 1, 1)
+	btn.Parent = bg
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
+	local hint = sub:Clone()
+	hint.Position = UDim2.fromScale(0.5, 0.9)
+	hint.Text = "이동 WASD · 달리기 Shift · 웅크리기 C · 상호작용 E · 노트 N"
+	hint.TextSize = 18
+	hint.TextColor3 = Color3.fromRGB(150, 140, 125)
+	hint.Parent = bg
+	local go = Instance.new("BindableEvent")
+	btn.MouseButton1Click:Connect(function()
+		go:Fire()
+	end)
+	local conn = game:GetService("UserInputService").InputBegan:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.Return or input.KeyCode == Enum.KeyCode.Space then
+			go:Fire()
+		end
+	end)
+	go.Event:Wait()
+	conn:Disconnect()
+	Sound.play("Click")
+	local TweenService = game:GetService("TweenService")
+	for _, d in ipairs(bg:GetDescendants()) do
+		if d:IsA("TextLabel") or d:IsA("TextButton") then
+			TweenService:Create(d, TweenInfo.new(0.8), { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
+		end
+	end
+	TweenService:Create(bg, TweenInfo.new(1.2), { BackgroundTransparency = 1 }):Play()
+	task.wait(1.2)
+	gui:Destroy()
+	Movement.unlock()
+end
+
 function Scenes.run(startAt)
 	startAt = startAt or 1
+	if startAt == 1 and Config.ShowTitle then
+		titleScreen()
+	end
 	if startAt > 1 then
 		-- 앞 장면을 건너뛸 때 필요한 기본 상태
 		State.addNote("DAYX1", "EMMA'S NOTE — DAY X-1", D.NOTE_DAYX1)
