@@ -36,6 +36,15 @@ Config.Sprites = {
 		right = "rbxassetid://110660914693362",
 	},
 }
+-- 걷기 프레임 시트 (한 장에 프레임 여러 개, 격자). 비어 있으면 위 정지 그림 + 흔들림 모션으로 대체
+-- 파일: assets/characters/emma_walk_left.png, emma_walk_right.png (256px x 8프레임, 4열 2행)
+Config.SpriteSheets = {
+	Emma = {
+		left = { image = "", cols = 4, rows = 2, count = 8, cell = 256 },
+		right = { image = "", cols = 4, rows = 2, count = 8, cell = 256 },
+	},
+}
+Config.SpriteFPS = { Walk = 10, Run = 15, Crouch = 7 }
 Config.SpriteSize = Vector2.new(5, 5) -- studs (가로, 세로)
 Config.SpriteTilt = 20 -- 캐릭터 판자를 카메라 반대쪽으로 기울이는 각도(도). 0 = 똑바로 섬, 클수록 위에서 본 느낌이 줄어듦
 Config.SpriteBob = 0.35

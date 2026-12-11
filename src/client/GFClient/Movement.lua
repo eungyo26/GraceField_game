@@ -21,6 +21,7 @@ local exhausted = false
 local sinceRun = 99
 local facing = "front"
 local idleT = 0
+local frameT = 0
 local sprite = nil -- ImageLabel
 local spriteGui = nil -- 카드 Part
 local spriteHrp = nil
@@ -172,14 +173,32 @@ local function updateSprite(char, hum, dt)
 		local i = moving and (math.floor(bobT / math.pi * 2 * (a.FramesPerStep or 1)) % n) + 1 or 1
 		img = img[i]
 	end
+	-- 걷기 프레임 시트가 있으면 그걸로 재생
+	local sheets = Config.SpriteSheets and Config.SpriteSheets.Emma
+	local sheet = sheets and sheets[facing]
+	local usingSheet = false
+	if moving and sheet and sheet.image ~= "" then
+		usingSheet = true
+		frameT += dt * ((Config.SpriteFPS or {})[M.mode] or 10)
+		local i = math.floor(frameT) % sheet.count
+		img = sheet.image
+		sprite.ImageRectSize = Vector2.new(sheet.cell, sheet.cell)
+		sprite.ImageRectOffset = Vector2.new((i % sheet.cols) * sheet.cell, math.floor(i / sheet.cols) * sheet.cell)
+	else
+		frameT = 0
+		sprite.ImageRectSize = Vector2.zero
+		sprite.ImageRectOffset = Vector2.zero
+	end
 	sprite.Image = img
 
 	-- 걷기 모션 (그림 한 장으로도 걷는 느낌): 좌우 흔들림 + 눌렸다 펴짐
 	local sway, squash = 0, 0
 	if moving then
 		local run = M.mode == "Run" and 1.5 or 1
-		sway = math.sin(bobT) * (a.Sway or 6) * run
-		squash = math.abs(math.cos(bobT)) * (a.Squash or 0.06) * run
+		-- 프레임 애니메이션이 있으면 흔들림은 약하게
+		local k = usingSheet and 0.25 or 1
+		sway = math.sin(bobT) * (a.Sway or 6) * run * k
+		squash = math.abs(math.cos(bobT)) * (a.Squash or 0.06) * run * k
 	else
 		idleT += dt
 		squash = (math.sin(idleT * 2.5) * 0.5 + 0.5) * (a.Breath or 0.02) -- 숨쉬기
