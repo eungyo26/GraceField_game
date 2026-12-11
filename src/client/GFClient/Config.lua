@@ -4,6 +4,9 @@
 
 local Config = {}
 
+-- 테스트용: 시작할 장면 번호 (1 = S01부터, 10 = S10 야간 은신부터)
+Config.DebugStartScene = 1
+
 -- 카메라 (2.5D 쿼터뷰)
 Config.Camera = {
 	Offset = Vector3.new(-24, 32, 24), -- 캐릭터 기준 카메라 위치 (방향·높이 고정)
