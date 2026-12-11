@@ -40,8 +40,22 @@ Cam.start()
 task.wait(1)
 
 -- 예전 프로토타입이 맵에 남긴 상호작용 버튼(ProximityPrompt)은 끈다. 우리 것은 이름이 GF_Prompt
+-- 문 열기 같은 맵 기능은 살리고, NPC(사람 모델)에 붙은 대화 버튼만 끈다
 local function muteOldPrompt(d)
-	if d:IsA("ProximityPrompt") and d.Name ~= "GF_Prompt" then
+	if not d:IsA("ProximityPrompt") or d.Name == "GF_Prompt" then
+		return
+	end
+	local m = d:FindFirstAncestorOfClass("Model")
+	local isNpc = false
+	while m do
+		if m:FindFirstChildOfClass("Humanoid") then
+			isNpc = true
+			break
+		end
+		m = m:FindFirstAncestorOfClass("Model")
+	end
+	local text = (d.ActionText or "") .. " " .. (d.ObjectText or "")
+	if isNpc or text:find("대화") or text:lower():find("talk") then
 		d.Enabled = false
 	end
 end
