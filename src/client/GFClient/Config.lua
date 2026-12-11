@@ -21,7 +21,12 @@ Config.Camera = {
 -- 2D 캐릭터 이미지 (Studio에 업로드 후 "rbxassetid://숫자"로 채우기)
 -- 비어 있으면 기본 Roblox 캐릭터가 그대로 보인다.
 Config.Sprites = {
-	Emma = { front = "", back = "", left = "", right = "" },
+	Emma = {
+		front = "rbxassetid://133983771437513",
+		back = "rbxassetid://74408271523639",
+		left = "rbxassetid://127095208105920",
+		right = "rbxassetid://110660914693362",
+	},
 }
 Config.SpriteSize = Vector2.new(5, 5) -- studs (가로, 세로)
 Config.SpriteBob = 0.25 -- 걸을 때 위아래로 튀는 높이
