@@ -99,14 +99,27 @@ local function updateRoofs(r)
 		local pos = part.Position
 		local dx, dz = pos.X - rx, pos.Z - rz
 		if dx * dx + dz * dz < radius * radius then
-			-- 파트의 가장 낮은 지점이 캐릭터 발보다 RoofHeight 이상 위
-			local halfY = part.Size.Y / 2
-			if pos.Y - halfY > footY + (cfg.RoofHeight or 6) or (pos.Y > footY + 12 and part.Size.Y < 30) then
+			-- 회전까지 반영한 실제 높이 범위로 판정
+			local cf, sz = part.CFrame, part.Size
+			local hy = (math.abs(cf.RightVector.Y) * sz.X + math.abs(cf.UpVector.Y) * sz.Y + math.abs(cf.LookVector.Y) * sz.Z) / 2
+			local bottom, center = pos.Y - hy, pos.Y
+			local h = cfg.RoofHeight or 8
+			if bottom > footY + h or center > footY + h + 8 then
 				set[part] = 1
 			end
 		end
 	end
 	roofSet = set
+end
+
+-- 파트와 거기 붙은 텍스처·데칼을 같이 투명하게 (텍스처는 따로 해 줘야 사라짐)
+local function setFade(part, v)
+	part.LocalTransparencyModifier = v
+	for _, c in ipairs(part:GetChildren()) do
+		if c:IsA("Decal") then -- Texture도 Decal 계열
+			c.LocalTransparencyModifier = v
+		end
+	end
 end
 
 local function updateOcclusion(camPos, r)
@@ -133,12 +146,12 @@ local function updateOcclusion(camPos, r)
 	end
 	for part, v in pairs(now) do
 		if part.LocalTransparencyModifier ~= v then
-			part.LocalTransparencyModifier = v
+			setFade(part, v)
 		end
 	end
 	for part in pairs(faded) do
 		if not now[part] and part.Parent then
-			part.LocalTransparencyModifier = 0
+			setFade(part, 0)
 		end
 	end
 	faded = now
