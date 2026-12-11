@@ -52,25 +52,88 @@ local function zoneCamera(pos)
 	return nil
 end
 
--- 벽 가림 처리: 카메라와 캐릭터 사이 파트를 이 클라이언트에서만 반투명하게
+-- 가림 처리 (이 클라이언트 화면에서만 적용, 실제 파트는 그대로)
+--  1) 지붕·위층: 캐릭터보다 RoofHeight 이상 위에 있는 주변 파트는 완전히 숨김
+--  2) 벽: 카메라와 캐릭터 사이를 막는 파트는 WallFade 만큼 투명하게
 local faded = {} -- [part] = true
-local FADE = 0.92
+local allParts = {} -- 맵의 BasePart 목록 (지붕 판정용)
+
+local function isCharacterPart(p)
+	local m = p:FindFirstAncestorOfClass("Model")
+	while m do
+		if m:FindFirstChildOfClass("Humanoid") then
+			return true
+		end
+		m = m:FindFirstAncestorOfClass("Model")
+	end
+	return false
+end
+
+local function track(d)
+	if d:IsA("BasePart") and not d:IsA("Terrain") and not isCharacterPart(d) then
+		allParts[d] = true
+	end
+end
+
+local function buildPartList()
+	for _, d in ipairs(workspace:GetDescendants()) do
+		track(d)
+	end
+	workspace.DescendantAdded:Connect(track)
+	workspace.DescendantRemoving:Connect(function(d)
+		allParts[d] = nil
+		faded[d] = nil
+	end)
+end
+
+local roofSet = {}
+local lastRoofCheck = 0
+
+local function updateRoofs(r)
+	local cfg = Config.Camera
+	local footY = r.Position.Y - 3
+	local rx, rz = r.Position.X, r.Position.Z
+	local radius = cfg.RoofRadius or 70
+	local set = {}
+	for part in pairs(allParts) do
+		local pos = part.Position
+		local dx, dz = pos.X - rx, pos.Z - rz
+		if dx * dx + dz * dz < radius * radius then
+			-- 파트의 가장 낮은 지점이 캐릭터 발보다 RoofHeight 이상 위
+			local halfY = part.Size.Y / 2
+			if pos.Y - halfY > footY + (cfg.RoofHeight or 6) or (pos.Y > footY + 12 and part.Size.Y < 30) then
+				set[part] = 1
+			end
+		end
+	end
+	roofSet = set
+end
 
 local function updateOcclusion(camPos, r)
-	local char = r.Parent
-	local ignore = { char }
-	local gfNpc = workspace:FindFirstChild("GF")
+	local now = {}
+	-- 지붕은 0.2초마다 다시 계산
+	if os.clock() - lastRoofCheck > 0.2 then
+		lastRoofCheck = os.clock()
+		updateRoofs(r)
+	end
+	for part, v in pairs(roofSet) do
+		now[part] = v
+	end
+	-- 카메라~캐릭터 사이 벽
 	local targets = { r.Position, r.Position + Vector3.new(0, 2.5, 0) }
 	local ok, parts = pcall(function()
-		return workspace.CurrentCamera:GetPartsObscuringTarget(targets, ignore)
+		return camera:GetPartsObscuringTarget(targets, { r.Parent })
 	end)
-	local now = {}
 	if ok and parts then
 		for _, part in ipairs(parts) do
-			if part:IsA("BasePart") and part.Transparency < 0.95 and not (gfNpc and part:IsDescendantOf(gfNpc) and part.Parent and part.Parent:FindFirstChildOfClass("Humanoid")) then
-				now[part] = true
-				part.LocalTransparencyModifier = FADE
+			if not now[part] and part:IsA("BasePart") and not isCharacterPart(part) then
+				now[part] = Config.Camera.WallFade or 0.85
 			end
+		end
+	end
+	for part, v in pairs(now) do
+		if part.LocalTransparencyModifier ~= v then
+			part.LocalTransparencyModifier = v
 		end
 	end
 	for part in pairs(faded) do
@@ -82,6 +145,7 @@ local function updateOcclusion(camPos, r)
 end
 
 function Cam.start()
+	buildPartList()
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.FieldOfView = Config.Camera.FOV
 	RunService:BindToRenderStep("GF_Camera", Enum.RenderPriority.Camera.Value + 1, function(dt)
