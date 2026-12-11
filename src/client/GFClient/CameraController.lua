@@ -122,33 +122,50 @@ local lastRoofCheck = 0
 
 local function updateRoofs(r)
 	local cfg = Config.Camera
-	local footY = r.Position.Y - 3
+	local hum = r.Parent and r.Parent:FindFirstChildOfClass("Humanoid")
+	local footY = r.Position.Y - r.Size.Y / 2 - (hum and hum.HipHeight or 2)
 	local rx, rz = r.Position.X, r.Position.Z
-	local radius = cfg.RoofRadius or 70
+	local radius = cfg.RoofRadius or 120
 	local set = {}
-	-- 실내 판정: 머리 위로 쏜 광선이 천장(파트)에 맞으면 실내
+	-- 실내 판정: 머리 위 여러 지점으로 쏜 광선 중 하나라도 파트(천장)에 맞으면 실내
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { r.Parent }
-	local up = workspace:Raycast(r.Position, Vector3.new(0, 60, 0), params)
-	local indoors = up ~= nil and up.Instance ~= workspace.Terrain
+	local indoors = false
+	for _, o in ipairs({ Vector3.zero, Vector3.new(3, 0, 0), Vector3.new(-3, 0, 0), Vector3.new(0, 0, 3), Vector3.new(0, 0, -3) }) do
+		local up = workspace:Raycast(r.Position + o, Vector3.new(0, 80, 0), params)
+		if up and up.Instance ~= workspace.Terrain then
+			indoors = true
+			break
+		end
+	end
+	Cam.indoors = indoors
 	-- 카메라 쪽 방향 (수평)
 	local off = Cam.offset()
 	local camDir = Vector3.new(off.X, 0, off.Z).Unit
 	local wallR = cfg.IndoorWallRadius or 30
+	local h = cfg.RoofHeight or 5
 	for part in pairs(allParts) do
 		local pos = part.Position
+		local cf, sz = part.CFrame, part.Size
 		local dx, dz = pos.X - rx, pos.Z - rz
-		if dx * dx + dz * dz < radius * radius then
-			-- 회전까지 반영한 실제 높이 범위로 판정
-			local cf, sz = part.CFrame, part.Size
+		local reach = sz.Magnitude / 2 -- 큰 파트는 가장자리 기준으로 거리 판정
+		local dist = math.sqrt(dx * dx + dz * dz) - reach
+		if dist < radius then
+			-- 회전까지 반영한 실제 높이 범위
 			local hy = (math.abs(cf.RightVector.Y) * sz.X + math.abs(cf.UpVector.Y) * sz.Y + math.abs(cf.LookVector.Y) * sz.Z) / 2
-			local bottom, center = pos.Y - hy, pos.Y
-			local h = cfg.RoofHeight or 8
-			if (indoors and roofNamed[part] and center > footY + 2) or bottom > footY + h or center > footY + h + 8 then
+			local bottom, top, center = pos.Y - hy, pos.Y + hy, pos.Y
+			if roofNamed[part] and (indoors or bottom > footY + h) then
+				-- 이름이 지붕/천장인 것: 실내면 항상 숨김
 				set[part] = 1
-			elseif indoors and hy * 2 > 4 and dx * dx + dz * dz < wallR * wallR and pos.Y + hy > footY + 4 then
-				-- 실내: 캐릭터보다 카메라 쪽에 있는 키 큰 벽은 숨김 (단면 뷰)
+			elseif bottom > footY + h then
+				-- 머리보다 위에서 시작하는 것 (천장, 위층, 지붕)
+				set[part] = 1
+			elseif indoors and center > footY + h + 6 and hy > 8 then
+				-- 실내에서 중심이 한참 위에 있는 큰 파트 (높은 외벽·기울어진 지붕)
+				set[part] = 1
+			elseif indoors and dist < wallR and top > footY + 4 then
+				-- 실내: 캐릭터보다 카메라 쪽에 있는 벽·지붕 조각은 숨김 (단면 뷰)
 				local toPart = Vector3.new(dx, 0, dz)
 				if toPart:Dot(camDir) > 1.5 then
 					set[part] = 1
@@ -205,6 +222,17 @@ local function updateOcclusion(camPos, r)
 end
 
 function Cam.start()
+	-- 디버그: Alt + 클릭한 파트 이름을 Output에 출력 (안 숨겨지는 지붕 이름 확인용)
+	UserInputService.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 and UserInputService:IsKeyDown(Enum.KeyCode.LeftAlt) then
+			local m = UserInputService:GetMouseLocation()
+			local ray = camera:ViewportPointToRay(m.X, m.Y)
+			local hit = workspace:Raycast(ray.Origin, ray.Direction * 1000)
+			if hit then
+				print("[GF] 클릭한 파트: " .. hit.Instance:GetFullName() .. "  (실내 판정: " .. tostring(Cam.indoors) .. ")")
+			end
+		end
+	end)
 	-- 마우스 휠로 거리 조절
 	UserInputService.InputChanged:Connect(function(input, gp)
 		if input.UserInputType == Enum.UserInputType.MouseWheel and not gp then
