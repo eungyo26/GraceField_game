@@ -132,7 +132,13 @@ local function updateRoofs(r)
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { r.Parent }
 	local indoors = false
-	for _, o in ipairs({ Vector3.zero, Vector3.new(3, 0, 0), Vector3.new(-3, 0, 0), Vector3.new(0, 0, 3), Vector3.new(0, 0, -3) }) do
+	local offsets = {}
+	for x = -6, 6, 3 do
+		for z = -6, 6, 3 do
+			table.insert(offsets, Vector3.new(x, 0, z))
+		end
+	end
+	for _, o in ipairs(offsets) do
 		local up = workspace:Raycast(r.Position + o, Vector3.new(0, 80, 0), params)
 		if up and up.Instance ~= workspace.Terrain then
 			indoors = true
@@ -161,8 +167,8 @@ local function updateRoofs(r)
 			elseif bottom > footY + h then
 				-- 머리보다 위에서 시작하는 것 (천장, 위층, 지붕)
 				set[part] = 1
-			elseif indoors and center > footY + h + 6 and hy > 8 then
-				-- 실내에서 중심이 한참 위에 있는 큰 파트 (높은 외벽·기울어진 지붕)
+			elseif center > footY + h + (cfg.RoofCenterExtra or 4) then
+				-- 중심이 머리보다 한참 위인 것 (기울어진 지붕·서까래·높은 외벽)
 				set[part] = 1
 			elseif indoors and dist < wallR and top > footY + 4 then
 				-- 실내: 캐릭터보다 카메라 쪽에 있는 벽·지붕 조각은 숨김 (단면 뷰)

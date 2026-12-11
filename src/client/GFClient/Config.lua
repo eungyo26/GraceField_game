@@ -12,12 +12,13 @@ Config.Camera = {
 	-- 2.5D 쿼터뷰: 멀리서 좁은 화각으로 찍어서 원근 왜곡을 줄임 (거의 평행 투영처럼 보이게)
 	Pitch = 28, -- 내려다보는 각도(도). 25~45. 작을수록 옆에서 본 느낌. 클수록 위에서 본 느낌
 	Yaw = 45, -- 대각선 방향(도). 45 = 정석 쿼터뷰
-	Distance = 110, -- 캐릭터와 카메라 거리. 마우스 휠로 MinDistance~MaxDistance 사이 조절
-	MinDistance = 70,
+	Distance = 70, -- 캐릭터와 카메라 거리. 마우스 휠로 MinDistance~MaxDistance 사이 조절
+	MinDistance = 45,
 	MaxDistance = 160,
 	FOV = 18, -- 작을수록 평평한(아이소메트릭) 느낌
 	LookHeight = 2, -- 캐릭터 발 위 이 높이를 화면 중앙으로
 	Smooth = 8, -- 클수록 빠르게 따라감
+	RoofCenterExtra = 4, -- 중심이 (RoofHeight + 이 값)보다 위면 숨김. 지붕 조각이 남으면 줄이기
 	RoofHeight = 5, -- 캐릭터 발보다 이만큼(스터드) 위에서 시작하는 파트는 지붕·위층으로 보고 숨김
 	RoofRadius = 120, -- 캐릭터 주변 이 거리 안의 지붕만 숨김
 	WallFade = 1,
