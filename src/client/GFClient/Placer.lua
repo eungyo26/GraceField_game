@@ -1,7 +1,7 @@
 -- Placer : 맵 배치 도구 (플레이 중 F2)
 -- 엠마를 원하는 곳에 세우고 목록에서 항목을 클릭하면 그 자리에 등록된다.
--- 다 찍은 뒤 [코드 만들기] → 나온 코드를 복사 → 플레이 종료 → Studio 명령 모음(Command Bar)에 붙여넣고 Enter
--- → Workspace/GF 아래에 실제 파트가 만들어져 저장된다.
+-- 찍은 것은 Workspace/GF_Placed 에 실제 파트로 생긴다. 플레이 끄기 전에 Explorer에서 GF_Placed를 복사(Cmd+C)
+-- → 플레이 종료 → Workspace에 붙여넣기(Cmd+V) → 저장. 게임 시작 시 World가 GF 안으로 합친다.
 
 local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
@@ -137,7 +137,7 @@ makeBtn.BackgroundColor3 = Color3.fromRGB(200, 150, 70)
 makeBtn.TextColor3 = Color3.new(1, 1, 1)
 makeBtn.TextSize = 18
 makeBtn.Font = Enum.Font.GothamBold
-makeBtn.Text = "코드 만들기 (0개)"
+makeBtn.Text = "저장하는 법 (0개)"
 makeBtn.Parent = panel
 Instance.new("UICorner", makeBtn).CornerRadius = UDim.new(0, 8)
 
@@ -163,7 +163,7 @@ local function refreshAll()
 	for _, r in ipairs(rows) do
 		refreshRow(r.item, r.btn)
 	end
-	makeBtn.Text = ("코드 만들기 (%d개)"):format(#placed)
+	makeBtn.Text = ("저장하는 법 (%d개 찍음)"):format(#placed)
 end
 
 local function footCFrame()
@@ -214,16 +214,74 @@ local function add(item)
 	table.insert(placed, entry)
 	placedByKey[key] = entry
 
-	-- 화면에 미리보기 표시
-	local prev = Instance.new("Part")
-	prev.Name = "GF_PlacerPreview"
-	prev.Anchored, prev.CanCollide, prev.CanQuery, prev.CanTouch = true, false, false, false
-	prev.Material = Enum.Material.Neon
-	prev.Color = kind == "zone" and Color3.fromRGB(80, 160, 255) or Color3.fromRGB(120, 255, 120)
-	prev.Transparency = kind == "zone" and 0.8 or 0.3
-	prev.Size = size or Vector3.new(2, 5, 2)
-	prev.CFrame = cf
-	prev.Parent = workspace.CurrentCamera
+	-- 실제 파트를 Workspace/GF_Placed 에 만든다 (플레이 끝나기 전에 Explorer에서 복사)
+	local out = workspace:FindFirstChild("GF_Placed")
+	if not out then
+		out = Instance.new("Folder")
+		out.Name = "GF_Placed"
+		out.Parent = workspace
+	end
+	local sub = out:FindFirstChild(folder)
+	if not sub then
+		sub = Instance.new("Folder")
+		sub.Name = folder
+		sub.Parent = out
+	end
+	local old = sub:FindFirstChild(name)
+	if old then
+		old:Destroy()
+	end
+	if kind == "npc" then
+		local src
+		for _, d in ipairs(workspace:GetChildren()) do
+			if d.Name == name and d:IsA("Model") then
+				src = d
+				break
+			end
+		end
+		local m
+		if src then
+			src.Archivable = true
+			m = src:Clone()
+			for _, d in ipairs(m:GetDescendants()) do
+				if d:IsA("BasePart") then
+					d.Anchored = true
+				elseif d:IsA("Script") or d:IsA("LocalScript") then
+					d:Destroy()
+				end
+			end
+			if not m.PrimaryPart then
+				m.PrimaryPart = m:FindFirstChild("HumanoidRootPart") or m:FindFirstChildWhichIsA("BasePart", true)
+			end
+			local _, sz = m:GetBoundingBox()
+			m:PivotTo(cf * CFrame.new(0, sz.Y / 2, 0))
+		else
+			m = Instance.new("Model")
+			local p = Instance.new("Part")
+			p.Name = "Body"
+			p.Anchored = true
+			p.Size = Vector3.new(2, 5, 2)
+			p.Color = Color3.fromRGB(200, 60, 60)
+			p.CFrame = cf * CFrame.new(0, 2.5, 0)
+			p.Parent = m
+			m.PrimaryPart = p
+		end
+		m.Name = name
+		m.Parent = sub
+	else
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = kind == "door" -- 문은 닿음 감지 필요
+		p.Material = Enum.Material.Neon
+		p.Color = (kind == "zone" or kind == "hide") and Color3.fromRGB(80, 160, 255) or Color3.fromRGB(120, 255, 120)
+		p.Transparency = (kind == "zone" or kind == "hide") and 0.8 or 0.3
+		p.Size = size
+		p.CFrame = cf
+		p.Parent = sub
+	end
 	UI.toast("등록: " .. key)
 	refreshAll()
 end
@@ -246,75 +304,23 @@ for _, item in ipairs(ITEMS) do
 end
 refreshAll()
 
----------------------------------------------------------------- 코드 생성
-local function fmtCF(cf)
-	local c = { cf:GetComponents() }
-	for i, v in ipairs(c) do
-		c[i] = ("%.3f"):format(v)
-	end
-	return "CFrame.new(" .. table.concat(c, ",") .. ")"
-end
-
-local function fmtV3(v)
-	return ("Vector3.new(%.2f,%.2f,%.2f)"):format(v.X, v.Y, v.Z)
-end
-
-local HEADER = [[local gf=workspace:FindFirstChild("GF") or Instance.new("Folder",workspace) gf.Name="GF" ]]
-	.. [[local function F(n) local f=gf:FindFirstChild(n) or Instance.new("Folder",gf) f.Name=n return f end ]]
-	.. [[local function P(fo,n,cf,s,t) local f=F(fo) local o=f:FindFirstChild(n) if o then o:Destroy() end local p=Instance.new("Part") p.Name=n p.Anchored=true p.CanCollide=false p.CanQuery=false p.CanTouch=t==true p.Transparency=1 p.Size=s p.CFrame=cf p.Parent=f return p end ]]
-	.. [[local function N(n,cf) local f=F("NPC") local o=f:FindFirstChild(n) if o then o:Destroy() end local src=nil for _,d in ipairs(workspace:GetChildren()) do if d.Name==n and d:IsA("Model") then src=d break end end local m if src then m=src:Clone() for _,d in ipairs(m:GetDescendants()) do if d:IsA("BasePart") then d.Anchored=true end if d:IsA("Script") or d:IsA("LocalScript") then d:Destroy() end end if not m.PrimaryPart then m.PrimaryPart=m:FindFirstChild("HumanoidRootPart") or m:FindFirstChildWhichIsA("BasePart",true) end local _,sz=m:GetBoundingBox() m:PivotTo(cf*CFrame.new(0,sz.Y/2,0)) else m=Instance.new("Model") local p=Instance.new("Part",m) p.Name="Body" p.Anchored=true p.Size=Vector3.new(2,5,2) p.CFrame=cf*CFrame.new(0,2.5,0) m.PrimaryPart=p end m.Name=n m.Parent=f end ]]
-
-local function buildCode()
-	local lines = { HEADER }
-	for _, e in ipairs(placed) do
-		if e.kind == "npc" then
-			table.insert(lines, ('N("%s",%s)'):format(e.name, fmtCF(e.cf)))
-		else
-			-- 문은 닿음 감지(Touched)가 필요해서 CanTouch를 켠다
-			local touch = e.kind == "door" and ",true" or ""
-			table.insert(lines, ('P("%s","%s",%s,%s%s)'):format(e.folder, e.name, fmtCF(e.cf), fmtV3(e.size), touch))
-		end
-	end
-	table.insert(lines, 'print("[GF] 배치 ' .. #placed .. '개 완료")')
-	return table.concat(lines, " ")
-end
-
+---------------------------------------------------------------- 저장 안내
 local codeFrame
 makeBtn.MouseButton1Click:Connect(function()
 	if codeFrame then
 		codeFrame:Destroy()
 	end
-	codeFrame = Instance.new("Frame")
+	codeFrame = Instance.new("TextLabel")
 	codeFrame.AnchorPoint = Vector2.new(0.5, 0.5)
 	codeFrame.Position = UDim2.fromScale(0.45, 0.5)
-	codeFrame.Size = UDim2.fromScale(0.5, 0.6)
+	codeFrame.Size = UDim2.fromOffset(560, 230)
 	codeFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+	codeFrame.TextColor3 = Color3.fromRGB(255, 230, 170)
+	codeFrame.TextWrapped = true
+	codeFrame.TextSize = 17
+	codeFrame.Font = Enum.Font.GothamMedium
+	codeFrame.Text = "저장하는 법 (플레이 끄기 전에!)\n\n1. 오른쪽 Explorer → Workspace → GF_Placed 폴더 클릭\n2. Cmd+C (복사)\n3. 플레이 종료\n4. Explorer에서 Workspace 클릭 → Cmd+V (붙여넣기)\n5. Cmd+S 로 저장\n\n(F2로 닫기)"
 	codeFrame.Parent = gui
-	local info = Instance.new("TextLabel")
-	info.Size = UDim2.new(1, -20, 0, 60)
-	info.Position = UDim2.fromOffset(10, 6)
-	info.BackgroundTransparency = 1
-	info.TextColor3 = Color3.fromRGB(255, 220, 150)
-	info.TextWrapped = true
-	info.TextSize = 15
-	info.TextXAlignment = Enum.TextXAlignment.Left
-	info.Text = "아래 글상자 클릭 → Cmd+A → Cmd+C 로 복사\n플레이 종료 후 View → Command Bar 에 붙여넣고 Enter (닫기: 이 창 밖 아무 데나 F2)"
-	info.Parent = codeFrame
-	local box = Instance.new("TextBox")
-	box.Position = UDim2.fromOffset(10, 70)
-	box.Size = UDim2.new(1, -20, 1, -80)
-	box.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-	box.TextColor3 = Color3.new(0.85, 1, 0.85)
-	box.TextWrapped = true
-	box.TextXAlignment = Enum.TextXAlignment.Left
-	box.TextYAlignment = Enum.TextYAlignment.Top
-	box.ClearTextOnFocus = false
-	box.MultiLine = true
-	box.TextSize = 12
-	box.Font = Enum.Font.Code
-	box.Text = buildCode()
-	box.Parent = codeFrame
-	print("[GF] 배치 코드:\n" .. box.Text)
 end)
 
 UserInputService.InputBegan:Connect(function(input, gp)

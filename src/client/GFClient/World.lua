@@ -16,6 +16,39 @@ local World = {}
 local root = workspace:FindFirstChild("GF")
 local placeholderCount = 0
 
+-- 배치 도구로 찍어서 붙여넣은 GF_Placed 폴더들을 GF 안으로 합친다 (이 클라이언트에서만)
+local function mergePlaced()
+	local Config = require(script.Parent.Config)
+	for _, top in ipairs(workspace:GetChildren()) do
+		if top:IsA("Folder") and top.Name:sub(1, 9) == "GF_Placed" then
+			if not root then
+				root = Instance.new("Folder")
+				root.Name = "GF"
+				root.Parent = workspace
+			end
+			for _, sub in ipairs(top:GetChildren()) do
+				local dest = root:FindFirstChild(sub.Name)
+				if not dest then
+					dest = Instance.new("Folder")
+					dest.Name = sub.Name
+					dest.Parent = root
+				end
+				for _, item in ipairs(sub:GetChildren()) do
+					local old = dest:FindFirstChild(item.Name)
+					if old then
+						old:Destroy()
+					end
+					if item:IsA("BasePart") and not Config.PlaceMode then
+						item.Transparency = 1
+					end
+					item.Parent = dest
+				end
+			end
+		end
+	end
+end
+mergePlaced()
+
 local function ensureFolder(name)
 	if not root then
 		root = Instance.new("Folder")
