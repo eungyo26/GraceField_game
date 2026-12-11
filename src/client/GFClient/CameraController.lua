@@ -95,6 +95,15 @@ local function updateRoofs(r)
 	local rx, rz = r.Position.X, r.Position.Z
 	local radius = cfg.RoofRadius or 70
 	local set = {}
+	-- 실내 판정: 머리 위로 쏜 광선이 천장(파트)에 맞으면 실내
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { r.Parent }
+	local up = workspace:Raycast(r.Position, Vector3.new(0, 60, 0), params)
+	local indoors = up ~= nil and up.Instance ~= workspace.Terrain
+	-- 카메라 쪽 방향 (수평)
+	local camDir = Vector3.new(cfg.Offset.X, 0, cfg.Offset.Z).Unit
+	local wallR = cfg.IndoorWallRadius or 30
 	for part in pairs(allParts) do
 		local pos = part.Position
 		local dx, dz = pos.X - rx, pos.Z - rz
@@ -106,6 +115,12 @@ local function updateRoofs(r)
 			local h = cfg.RoofHeight or 8
 			if bottom > footY + h or center > footY + h + 8 then
 				set[part] = 1
+			elseif indoors and hy * 2 > 4 and dx * dx + dz * dz < wallR * wallR and pos.Y + hy > footY + 4 then
+				-- 실내: 캐릭터보다 카메라 쪽에 있는 키 큰 벽은 숨김 (단면 뷰)
+				local toPart = Vector3.new(dx, 0, dz)
+				if toPart:Dot(camDir) > 1.5 then
+					set[part] = 1
+				end
 			end
 		end
 	end
