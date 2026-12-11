@@ -40,8 +40,8 @@ Config.Sprites = {
 -- 파일: assets/characters/emma_walk_left.png, emma_walk_right.png (256px x 8프레임, 4열 2행)
 Config.SpriteSheets = {
 	Emma = {
-		left = { image = "", cols = 4, rows = 2, count = 8, cell = 256 },
-		right = { image = "", cols = 4, rows = 2, count = 8, cell = 256 },
+		left = { image = "rbxassetid://95511486283814", cols = 4, rows = 2, count = 8, cell = 256 },
+		right = { image = "rbxassetid://129381917825406", cols = 4, rows = 2, count = 8, cell = 256 },
 	},
 }
 Config.SpriteFPS = { Walk = 10, Run = 15, Crouch = 7 }
