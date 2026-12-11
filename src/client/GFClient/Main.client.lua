@@ -39,6 +39,17 @@ Movement.start()
 Cam.start()
 task.wait(1)
 
+-- 예전 프로토타입이 맵에 남긴 상호작용 버튼(ProximityPrompt)은 끈다. 우리 것은 이름이 GF_Prompt
+local function muteOldPrompt(d)
+	if d:IsA("ProximityPrompt") and d.Name ~= "GF_Prompt" then
+		d.Enabled = false
+	end
+end
+for _, d in ipairs(workspace:GetDescendants()) do
+	muteOldPrompt(d)
+end
+workspace.DescendantAdded:Connect(muteOldPrompt)
+
 -- 배치 도구 (F2). PlaceMode면 장면을 시작하지 않고 바로 연다
 local Placer = require(GF.Placer)
 if Config.PlaceMode then

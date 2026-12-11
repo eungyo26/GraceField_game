@@ -165,7 +165,7 @@ function MG.tag(choice, gatherPoint)
 
 	-- 벤치 휴식 (선택)
 	local rested = false
-	local bench = World.find("Points", "S04_Bench")
+	local bench = World.point("S04_Bench")
 	local benchPrompt
 	if bench then
 		benchPrompt = require(script.Parent.Interaction).prompt(bench, "쉬기")
@@ -176,6 +176,7 @@ function MG.tag(choice, gatherPoint)
 
 	local t = roundTime
 	local result = "finish"
+	local wanderT, wanderDir = 0, Vector3.new(1, 0, 0)
 	while t > 0 do
 		local dt = RunService.Heartbeat:Wait()
 		t -= dt
@@ -194,11 +195,23 @@ function MG.tag(choice, gatherPoint)
 				result = "caught"
 				break
 			end
-			-- 웅크린 채 멀리 있으면 술래가 놓침 (간단한 은신)
+			-- 웅크린 채 멀리 있으면 술래가 놓치고 근처를 두리번거림 (간단한 은신)
 			local hidden = Movement.mode == "Crouch" and dist > 14
+			-- 술래 속도는 처음엔 느리다가 끝으로 갈수록 빨라짐 (75% → 100%)
+			local progress = 1 - t / roundTime
+			local speed = cfg.TaggerSpeed * (0.75 + 0.25 * progress)
 			if not hidden then
-				local move = diff.Unit * math.min(dist, cfg.TaggerSpeed * dt)
+				local move = diff.Unit * math.min(dist, speed * dt)
 				chaser:PivotTo(CFrame.lookAt(cpos + move, target))
+			else
+				wanderT -= dt
+				if wanderT <= 0 then
+					wanderT = 1.5
+					local a = math.random() * math.pi * 2
+					wanderDir = Vector3.new(math.cos(a), 0, math.sin(a))
+				end
+				local move = wanderDir * speed * 0.4 * dt
+				chaser:PivotTo(CFrame.lookAt(cpos + move, cpos + move + wanderDir))
 			end
 		end
 	end

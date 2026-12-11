@@ -57,6 +57,41 @@ local function canSee(mama, eyePos, lookDir, targetPos)
 	return hit == nil
 end
 
+-- 마마 시야 부채꼴 (바닥에 깔리는 반투명 판). 쿼터뷰에서 어디까지 보이는지 알려 준다
+local function makeCone()
+	local cfg = Config.Stealth
+	local folder = Instance.new("Folder")
+	folder.Name = "GF_MamaCone"
+	local n = 9
+	local parts = {}
+	for i = 1, n do
+		local p = Instance.new("Part")
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Material = Enum.Material.Neon
+		p.Transparency = 0.82
+		local w = 2 * cfg.ViewDistance * math.tan(math.rad(cfg.ViewAngle / n / 2)) + 0.5
+		p.Size = Vector3.new(w, 0.05, cfg.ViewDistance)
+		p.Parent = folder
+		parts[i] = p
+	end
+	folder.Parent = workspace.CurrentCamera
+	local function update(cf, floorY, stage)
+		local color = stage >= 2 and Color3.fromRGB(255, 70, 60) or stage == 1 and Color3.fromRGB(255, 170, 60) or Color3.fromRGB(255, 240, 150)
+		local origin = Vector3.new(cf.Position.X, floorY + 0.15, cf.Position.Z)
+		local look = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
+		if look.Magnitude < 0.01 then
+			return
+		end
+		local base = CFrame.lookAt(origin, origin + look)
+		for i, p in ipairs(parts) do
+			local a = math.rad(-cfg.ViewAngle / 2 + (i - 0.5) * cfg.ViewAngle / n)
+			p.CFrame = base * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -cfg.ViewDistance / 2)
+			p.Color = color
+		end
+	end
+	return folder, update
+end
+
 function S.run()
 	local cfg = Config.Stealth
 	local mama = World.npc("Mama", "마마")
@@ -94,6 +129,10 @@ function S.run()
 		Movement.unlock()
 	end)
 
+	local coneFolder, updateCone = makeCone()
+	local lastSeenPos = nil
+	local wasHidden = false
+
 	local bedroom = World.zone("Z_Bedroom")
 	local leftBedroom = false
 	Movement.showStamina = true
@@ -109,9 +148,21 @@ function S.run()
 		local mpos = mama:GetPivot().Position
 		local lookDir = mama:GetPivot().LookVector
 		if stage >= 1 and os.clock() < pauseUntil then
+			-- 경계: 잠깐 멈추고 소리 난 쪽을 본다
 			local toward = Vector3.new(r.Position.X, mpos.Y, r.Position.Z)
 			if (toward - mpos).Magnitude > 0.1 then
 				mama:PivotTo(CFrame.lookAt(mpos, toward))
+			end
+		elseif stage >= 2 and lastSeenPos then
+			-- 수색: 마지막으로 보거나 들은 곳으로 빠르게 다가간다
+			local goal = Vector3.new(lastSeenPos.X, mpos.Y, lastSeenPos.Z)
+			local diff = goal - mpos
+			if diff.Magnitude > 1 then
+				local speed = cfg.MamaSpeed * (stage >= 3 and 1.6 or 1.3)
+				local step = diff.Unit * math.min(diff.Magnitude, speed * dt)
+				mama:PivotTo(CFrame.lookAt(mpos + step, mpos + step + diff.Unit))
+			else
+				lastSeenPos = nil -- 도착했는데 없으면 다시 순찰로
 			end
 		else
 			local goal = path[target] + Vector3.new(0, hipY, 0)
@@ -130,6 +181,17 @@ function S.run()
 		local hidden = Movement.mode == "Crouch" and inHideSpot(r.Position)
 		local seen = not hidden and canSee(mama, eye, mama:GetPivot().LookVector, r.Position)
 		local heard = (r.Position - mpos).Magnitude <= Movement.noiseRadius()
+		if seen or heard then
+			lastSeenPos = r.Position
+		end
+		if hidden ~= wasHidden then
+			wasHidden = hidden
+			if hidden then
+				UI.toast("(숨는 중… 웅크린 채로 기다리자)", 2)
+			end
+		end
+		local floorY = mama:GetPivot().Position.Y - (mama:GetExtentsSize().Y / 2)
+		updateCone(mama:GetPivot(), floorY, stage)
 		local sens = sensitivity()
 		local d = 0
 		if seen then
@@ -175,6 +237,7 @@ function S.run()
 	if prompt.Parent then
 		prompt:Destroy()
 	end
+	coneFolder:Destroy()
 	Movement.showStamina = false
 	UI.setBar("발각 위험도", 0, 100, false)
 	return result
