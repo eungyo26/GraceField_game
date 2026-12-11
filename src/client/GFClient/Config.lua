@@ -1,0 +1,148 @@
+-- Config : 모든 수치를 한곳에 모은 설정 표
+-- 출처: GRACE FIELD 문서(DAY X) + Grace_Field_참고데테.xlsx
+-- "임시" 표시가 붙은 값은 문서 06장 '추후 확정 사항'이라 아직 정해지지 않은 값이다.
+
+local Config = {}
+
+-- 카메라 (2.5D 쿼터뷰)
+Config.Camera = {
+	Offset = Vector3.new(-24, 32, 24), -- 캐릭터 기준 카메라 위치 (방향·높이 고정)
+	FOV = 40,
+	Smooth = 8, -- 클수록 빠르게 따라감
+}
+
+-- 2D 캐릭터 이미지 (Studio에 업로드 후 "rbxassetid://숫자"로 채우기)
+-- 비어 있으면 기본 Roblox 캐릭터가 그대로 보인다.
+Config.Sprites = {
+	Emma = { front = "", back = "", left = "", right = "" },
+}
+Config.SpriteSize = Vector2.new(5, 5) -- studs (가로, 세로)
+Config.SpriteBob = 0.25 -- 걸을 때 위아래로 튀는 높이
+Config.SpriteOffsetY = -0.5 -- 발이 땅에 닿도록 위아래 위치 조정
+
+-- 이동 (문서 S10-1, S10-2)
+Config.Move = {
+	Walk = 10, Run = 17, Crouch = 6, -- studs/s
+	AgilityDiv = 250, -- 최종 속도 = 기본 × (1 + 민첩성/250)
+	StaminaMax = 100,
+	StaminaDrain = 20, -- 달리기 초당 감소
+	RegenDelay = 0.8, -- 멈춘 뒤 회복 시작까지
+	RegenTime = 4, -- 0 → 최대까지 걸리는 시간
+	RunUnlock = 25, -- 소진 후 이 값 이상 회복되어야 다시 달리기
+	-- 발소리 반경 (임시, studs). 최종 반경 = 기본 × (1 - 민첩성/250)
+	Noise = { Run = 28, Walk = 10, Crouch = 3, Idle = 0 },
+}
+
+-- 수치 초기값 (참고데테 '게이지·반복' 시트)
+Config.StatsInit = {
+	intellect = 20, -- 지력 (공개)
+	agility = 20, -- 민첩성 (공개)
+	suspicion = 20, -- 마마 의심도 (공개)
+	cooperation = 25, -- 협력 (비공개)
+	compliance = 25, -- 규칙 순응 (비공개)
+	truth = 10, -- 진실 추적 (비공개)
+	sacrifice = 10, -- 희생 감수 (비공개)
+}
+Config.StatLabels = {
+	intellect = "지력", agility = "민첩성", suspicion = "의심도",
+	cooperation = "협력", compliance = "규칙 순응", truth = "진실 추적", sacrifice = "희생 감수",
+}
+
+-- 활동별 증감 (참고데테 '게이지·반복' 시트 값 그대로. 단위(pp) 확인 필요)
+-- 민첩성 정수값(+3/+2/+1)은 GRACE FIELD 문서 S04 결과 판정 기준.
+Config.Activity = {
+	EXAM_HIGH = { intellect = 0.24, suspicion = -0.12, compliance = 0.12 }, -- 90점 이상
+	EXAM_MID = { intellect = 0.12, compliance = 0.06 }, -- 70~89
+	EXAM_LOW = { suspicion = 0.18 }, -- 70 미만
+	TAG_REST = { suspicion = -0.06 }, -- 벤치 휴식
+	TAG_SOLO_FINISH = { agility = 0 }, -- 2인 단독 완주: 변화 없음 (문서)
+	TAG_TEAM_FINISH = { agility = 3, cooperation = 0.12 }, -- 팀 완주
+	TAG_CAUGHT = { agility = 1, cooperation = 0.06 }, -- 잡힘
+	NIGHT_SNEAK = { agility = 0.12, suspicion = -0.18 }, -- 야간 은신 성공
+	LIBRARY = { truth = 0.26, intellect = 0.12 }, -- 도서관 기록 확인 (열 위치 확인 필요)
+}
+Config.ExamSetsIntellect = true -- true면 시험 점수가 지력이 된다 (기말 PPT: "지력 = 최근 시험 점수")
+
+-- 시간대 (Lighting.ClockTime)
+Config.Clock = { S01 = 7.5, S02 = 8, S03 = 9, S04 = 12, S05 = 14, S06 = 15, S08 = 17.5, S09 = 21, S10 = 23 }
+
+-- S02 아침 식사 (임시)
+Config.Meal = {
+	Duration = 10, -- 초
+	Goal = 35, -- 엠마가 끝내기 위한 입력 수
+	NpcPerSec = { { "노먼", 2.9 }, { "돈", 3.2 }, { "길다", 2.6 } }, -- NPC 초당 진행 (임시)
+}
+
+-- S03 정기 시험 (문항은 임시. 확정본 오면 교체)
+Config.Exam = {
+	TimeLimit = 120,
+	Questions = {
+		{ q = "2, 4, 8, 16, ? 다음 수는?", a = { "18", "24", "32", "64" }, correct = 3 },
+		{ q = "7 × 8 = ?", a = { "54", "56", "58", "64" }, correct = 2 },
+		{ q = "모든 고양이는 동물이다. 나비는 고양이다. 그러면?", a = { "나비는 동물이다", "동물은 나비다", "알 수 없다", "나비는 동물이 아니다" }, correct = 1 },
+		{ q = "삼각형의 내각의 합은?", a = { "90도", "180도", "270도", "360도" }, correct = 2 },
+		{ q = "1, 1, 2, 3, 5, 8, ?", a = { "11", "12", "13", "15" }, correct = 3 },
+		{ q = "시계가 3시일 때 시침과 분침 사이 각도는?", a = { "30도", "60도", "90도", "120도" }, correct = 3 },
+		{ q = "A는 B보다 크고, B는 C보다 크다. 가장 작은 것은?", a = { "A", "B", "C", "알 수 없다" }, correct = 3 },
+		{ q = "100의 25%는?", a = { "20", "25", "40", "75" }, correct = 2 },
+		{ q = "정육면체의 면은 몇 개?", a = { "4", "6", "8", "12" }, correct = 2 },
+		{ q = "Z, X, V, T, ? 다음 글자는?", a = { "S", "R", "Q", "P" }, correct = 2 },
+	},
+}
+
+-- S04 술래잡기 (문서 S04 + 임시값)
+Config.Tag = {
+	CountDown = 10,
+	RoundTime = { [1] = 35, [2] = 50, [3] = 65 }, -- 선택지 1: 2인, 2: 3~4인, 3: 5~7인
+	TaggerSpeed = 15, -- 임시
+	CatchDistance = 4,
+}
+
+-- S05 재료
+Config.Craft = { MilkNeeded = 30, BranchNeeded = 3 } -- 나뭇가지 수량 임시(문서: 추후 확정)
+
+-- S06~S08 보트·도서관
+Config.Boat = { Speed = 14 } -- 임시: 정해진 경로를 자동 이동 (조향은 추후)
+Config.LibraryTimeLimit = 600 -- 10분 왕복 타이머
+Config.LateSuspicion = 10 -- 지연 복귀 시 의심도 상승 (임시)
+
+-- S07 책장 (문서 S07)
+Config.Books = {
+	{ "B301", "빨강" }, { "B302", "초록" }, { "B303", "파랑" }, { "B304", "노랑" },
+	{ "B305", "파랑" }, { "B306", "노랑" }, { "B307", "초록" }, { "B308", "초록" },
+	{ "B309", "노랑" }, { "B310", "빨강" }, { "B311", "파랑" }, { "B312", "초록" },
+}
+Config.BookAnswer = { B302 = true, B308 = true, B311 = true }
+Config.BookColors = {
+	["빨강"] = Color3.fromRGB(176, 58, 46), ["초록"] = Color3.fromRGB(46, 125, 50),
+	["파랑"] = Color3.fromRGB(40, 80, 160), ["노랑"] = Color3.fromRGB(200, 160, 30),
+}
+Config.BookConditions = {
+	"1. 각 선반에 한 권씩 암호가 숨겨져 있다.",
+	"2. 세 책의 번호 끝자리의 합은 11이다.",
+	"3. 가운데 선반의 책은 가장 위 선반의 책보다 번호가 6만큼 크다.",
+	"4. 세 책 중 정확히 두 권의 표지 색상이 같다.",
+	"5. 가장 아래 선반의 책은 홀수 번호이다.",
+}
+
+-- S07 모스부호 (원문 미확정 → 임시 단어. 기획 확정 후 교체)
+Config.Morse = {
+	{ answer = "CLIFF", note = "암호 단서 01 : 외벽 너머에는 절벽이 있다. (임시)" },
+	{ answer = "TRACKER", note = "암호 단서 02 : 아이들 몸 어딘가에 위치를 알리는 장치가 있다. (임시)" },
+	{ answer = "CAMERA", note = "암호 단서 03 : 장치를 멈추려면 카메라 부품이 필요하다. (임시)" },
+}
+Config.MorseRevealAfter = 3 -- 이 횟수만큼 틀리면 정답을 보여줌 (데모용 임시)
+
+-- S10 야간 은신 (문서 S10-3~S10-5)
+Config.Stealth = {
+	MamaSpeed = 6, -- 임시
+	ViewDistance = 36, -- 임시
+	ViewAngle = 80, -- 시야각(전체, 도) 임시
+	RiseSeen = 30, RiseSeenCrouch = 15, RiseNoise = 12,
+	Fall = 15, FallHidden = 25,
+	Sensitivity = { { 29, 1.0 }, { 59, 1.2 }, { 79, 1.5 }, { 100, 1.8 } }, -- 의심도 상한, 배율
+	ReturnHold = 1.5, -- 가위 돌려놓기 시간 (임시)
+	CaughtSuspicion = 10, -- 발각 시 의심도 상승 (임시)
+}
+
+return Config

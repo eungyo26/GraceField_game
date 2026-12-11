@@ -1,0 +1,180 @@
+-- Movement : 걷기·달리기(Shift)·웅크리기(Ctrl)·스태미나, 민첩성 보정, 이동 잠금, 2D 캐릭터 이미지
+-- 문서 S10-1(속도·발소리), S10-2(스태미나) 기준
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Config = require(script.Parent.Config)
+local State = require(script.Parent.State)
+local UI = require(script.Parent.UI)
+
+local M = {}
+M.mode = "Idle" -- Idle / Walk / Run / Crouch
+M.stamina = Config.Move.StaminaMax
+M.showStamina = false
+
+local player = Players.LocalPlayer
+local controls = nil
+local locked = 0
+local exhausted = false
+local sinceRun = 99
+local facing = "front"
+local sprite = nil -- ImageLabel
+local spriteGui = nil
+local bobT = 0
+
+local function getControls()
+	if not controls then
+		local pm = require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule"))
+		controls = pm:GetControls()
+	end
+	return controls
+end
+
+-- 대화·미니게임 중 이동 잠금 (중첩 가능)
+function M.lock()
+	locked += 1
+	getControls():Disable()
+end
+
+function M.unlock()
+	locked = math.max(0, locked - 1)
+	if locked == 0 then
+		getControls():Enable()
+	end
+end
+
+function M.isLocked()
+	return locked > 0
+end
+
+local function speedFactor()
+	return 1 + State.stats.agility / Config.Move.AgilityDiv
+end
+
+-- 현재 발소리 반경 (studs)
+function M.noiseRadius()
+	local base = Config.Move.Noise[M.mode] or 0
+	return base * (1 - State.stats.agility / Config.Move.AgilityDiv)
+end
+
+---------------------------------------------------------------- 2D 캐릭터
+local function spriteSet()
+	local s = Config.Sprites.Emma
+	return s and s.front ~= "" and s or nil
+end
+
+local function setupSprite(char)
+	local set = spriteSet()
+	if not set then
+		return
+	end
+	local hrp = char:WaitForChild("HumanoidRootPart")
+	spriteGui = Instance.new("BillboardGui")
+	spriteGui.Name = "GF_Sprite"
+	spriteGui.Adornee = hrp
+	spriteGui.Size = UDim2.fromScale(Config.SpriteSize.X, Config.SpriteSize.Y)
+	spriteGui.StudsOffset = Vector3.new(0, Config.SpriteOffsetY, 0)
+	spriteGui.LightInfluence = 1
+	spriteGui.Parent = player:WaitForChild("PlayerGui")
+	sprite = Instance.new("ImageLabel")
+	sprite.BackgroundTransparency = 1
+	sprite.Size = UDim2.fromScale(1, 1)
+	sprite.Image = set.front
+	sprite.Parent = spriteGui
+end
+
+local function updateSprite(char, hum, dt)
+	if not sprite then
+		return
+	end
+	-- 원래 캐릭터 몸 숨기기
+	for _, d in ipairs(char:GetDescendants()) do
+		if d:IsA("BasePart") or d:IsA("Decal") then
+			d.LocalTransparencyModifier = 1
+		end
+	end
+	local dir = hum.MoveDirection
+	if dir.Magnitude > 0.1 then
+		local rel = workspace.CurrentCamera.CFrame:VectorToObjectSpace(dir)
+		if math.abs(rel.X) > math.abs(rel.Z) then
+			facing = rel.X > 0 and "right" or "left"
+		else
+			facing = rel.Z < 0 and "back" or "front"
+		end
+		bobT += dt * (M.mode == "Run" and 14 or 9)
+	else
+		bobT = 0
+	end
+	local set = spriteSet()
+	sprite.Image = set[facing] ~= "" and set[facing] or set.front
+	local h = M.mode == "Crouch" and 0.8 or 1
+	sprite.Size = UDim2.fromScale(1, h)
+	sprite.Position = UDim2.fromScale(0, 1 - h)
+	spriteGui.StudsOffset = Vector3.new(0, Config.SpriteOffsetY + math.abs(math.sin(bobT)) * Config.SpriteBob, 0)
+end
+
+---------------------------------------------------------------- 매 프레임
+local function step(dt)
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not hum then
+		return
+	end
+	local moving = hum.MoveDirection.Magnitude > 0.1 and locked == 0
+	local wantRun = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
+	local wantCrouch = UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.C)
+	local cfg = Config.Move
+
+	if exhausted and M.stamina >= cfg.RunUnlock then
+		exhausted = false
+	end
+
+	if wantCrouch then
+		M.mode = "Crouch"
+	elseif moving and wantRun and not exhausted and M.stamina > 0 then
+		M.mode = "Run"
+	elseif moving then
+		M.mode = "Walk"
+	else
+		M.mode = "Idle"
+	end
+
+	if M.mode == "Run" then
+		M.stamina = math.max(0, M.stamina - cfg.StaminaDrain * dt)
+		sinceRun = 0
+		if M.stamina <= 0 then
+			exhausted = true
+		end
+	else
+		sinceRun += dt
+		if sinceRun >= cfg.RegenDelay then
+			M.stamina = math.min(cfg.StaminaMax, M.stamina + cfg.StaminaMax / cfg.RegenTime * dt)
+		end
+	end
+
+	local base = (M.mode == "Run" and cfg.Run) or (M.mode == "Crouch" and cfg.Crouch) or cfg.Walk
+	hum.WalkSpeed = base * speedFactor()
+	hum.JumpPower = 0 -- 점프 없음
+	hum.JumpHeight = 0
+
+	UI.setBar("스태미나", M.stamina, cfg.StaminaMax, M.showStamina or M.stamina < cfg.StaminaMax, Color3.fromRGB(120, 190, 110))
+	updateSprite(char, hum, dt)
+end
+
+function M.start()
+	player.CharacterAdded:Connect(function(char)
+		if spriteGui then
+			spriteGui:Destroy()
+			spriteGui, sprite = nil, nil
+		end
+		setupSprite(char)
+	end)
+	if player.Character then
+		setupSprite(player.Character)
+	end
+	RunService.Heartbeat:Connect(step)
+end
+
+return M

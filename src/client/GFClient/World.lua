@@ -1,0 +1,170 @@
+-- World : 맵에서 이름으로 파트를 찾는다. 없으면 스폰 근처에 임시 블록을 만들어
+-- 맵이 덜 만들어져도 하루 흐름 전체를 테스트할 수 있게 한다.
+--
+-- 맵 구조 (Workspace)
+--   GF/Points   : 상호작용·위치 파트 (이름 = ID, 예: S01_Note)
+--   GF/Zones    : 투명 영역 파트 (예: Z_Dining). 속성 Camera="Cam_xxx"가 있으면 고정 카메라 구역
+--   GF/Cameras  : 카메라 위치 파트 (파트 앞면(LookVector)이 보는 방향)
+--   GF/BoatPath : 보트 경로 파트 B1, B2, ... (출발 강가 → 도서관 쪽)
+--   GF/MamaPath : 마마 순찰 경로 파트 M1, M2, ...
+--   GF/HideSpots: 숨을 수 있는 영역 파트 (웅크린 채 안에 있으면 시야 차단)
+--   GF/NPC      : NPC 모델 (Norman, Mama, Don 등)
+
+local Players = game:GetService("Players")
+
+local World = {}
+local root = workspace:FindFirstChild("GF")
+local placeholderCount = 0
+
+local function ensureFolder(name)
+	if not root then
+		root = Instance.new("Folder")
+		root.Name = "GF"
+		root.Parent = workspace
+	end
+	local f = root:FindFirstChild(name)
+	if not f then
+		f = Instance.new("Folder")
+		f.Name = name
+		f.Parent = root
+	end
+	return f
+end
+
+local function spawnOrigin()
+	local spawn = workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+	if spawn then
+		return spawn.Position
+	end
+	return Vector3.new(0, 3, 0)
+end
+
+local function label(part, text)
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(160, 40)
+	bb.StudsOffset = Vector3.new(0, 4, 0)
+	bb.AlwaysOnTop = true
+	bb.Parent = part
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 0.4
+	t.BackgroundColor3 = Color3.new(0, 0, 0)
+	t.TextColor3 = Color3.new(1, 1, 0.6)
+	t.TextScaled = true
+	t.Text = "(임시) " .. text
+	t.Parent = bb
+end
+
+local function makePlaceholder(folderName, name, isZone)
+	placeholderCount += 1
+	local i = placeholderCount
+	local pos = spawnOrigin() + Vector3.new(((i - 1) % 6) * 10 + 12, 0, math.floor((i - 1) / 6) * 10 + 12)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = false
+	p.Material = Enum.Material.Neon
+	p.Color = isZone and Color3.fromRGB(80, 160, 255) or Color3.fromRGB(255, 200, 60)
+	p.Transparency = isZone and 0.6 or 0.2
+	p.Size = isZone and Vector3.new(8, 6, 8) or Vector3.new(2, 2, 2)
+	p.Position = pos + Vector3.new(0, isZone and 0 or 1, 0)
+	p.Parent = ensureFolder(folderName)
+	label(p, name)
+	warn(("[World] %s/%s 이(가) 맵에 없어 임시 블록을 만들었습니다."):format(folderName, name))
+	return p
+end
+
+function World.folder(name)
+	return ensureFolder(name)
+end
+
+-- 상호작용 지점 (Points)
+function World.point(name)
+	local f = ensureFolder("Points")
+	return f:FindFirstChild(name) or makePlaceholder("Points", name, false)
+end
+
+-- 있으면 반환, 없으면 nil (임시 블록 생성 안 함)
+function World.find(folderName, name)
+	return root and root:FindFirstChild(folderName) and root[folderName]:FindFirstChild(name)
+end
+
+function World.zone(name)
+	local f = ensureFolder("Zones")
+	return f:FindFirstChild(name) or makePlaceholder("Zones", name, true)
+end
+
+function World.position(inst)
+	if inst:IsA("Model") then
+		return inst:GetPivot().Position
+	end
+	return inst.Position
+end
+
+function World.isInside(part, pos)
+	local p = part.CFrame:PointToObjectSpace(pos)
+	local s = part.Size / 2
+	return math.abs(p.X) <= s.X and math.abs(p.Y) <= s.Y + 4 and math.abs(p.Z) <= s.Z
+end
+
+function World.root()
+	local char = Players.LocalPlayer.Character
+	return char and char:FindFirstChild("HumanoidRootPart")
+end
+
+-- 캐릭터가 영역에 들어갈 때까지 대기
+function World.waitZone(name)
+	local z = World.zone(name)
+	while true do
+		local r = World.root()
+		if r and World.isInside(z, r.Position) then
+			return
+		end
+		task.wait(0.15)
+	end
+end
+
+-- 순서대로 이름 붙은 경로 파트 (B1, B2 ...) 위치 목록
+function World.path(folderName, prefix)
+	local f = ensureFolder(folderName)
+	local list = {}
+	local i = 1
+	while f:FindFirstChild(prefix .. i) do
+		table.insert(list, f[prefix .. i].Position)
+		i += 1
+	end
+	return list
+end
+
+-- NPC 모델 (없으면 기둥 모양 임시 블록)
+function World.npc(name, displayName)
+	local f = ensureFolder("NPC")
+	local m = f:FindFirstChild(name)
+	if m then
+		return m
+	end
+	local model = Instance.new("Model")
+	model.Name = name
+	local p = Instance.new("Part")
+	p.Name = "Body"
+	p.Anchored = true
+	p.CanCollide = false
+	p.Size = Vector3.new(2, 5, 2)
+	p.Color = Color3.fromRGB(200, 60, 60)
+	p.Position = spawnOrigin() + Vector3.new(-12, 2.5, -12)
+	p.Parent = model
+	model.PrimaryPart = p
+	model.Parent = f
+	label(p, displayName or name)
+	warn("[World] NPC/" .. name .. " 이(가) 없어 임시 블록을 만들었습니다.")
+	return model
+end
+
+function World.teleport(inst)
+	local r = World.root()
+	if r then
+		r.CFrame = CFrame.new(World.position(inst) + Vector3.new(0, 3, 0))
+	end
+end
+
+return World

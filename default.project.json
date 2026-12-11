@@ -1,0 +1,15 @@
+{
+  "name": "GraceField",
+  "tree": {
+    "$className": "DataModel",
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "GFClient": {
+          "$path": "src/client/GFClient"
+        }
+      }
+    }
+  }
+}
