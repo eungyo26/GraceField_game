@@ -69,9 +69,28 @@ local function isCharacterPart(p)
 	return false
 end
 
+local roofNamed = {} -- 이름으로 지붕 판정된 파트
+local function hasRoofName(d)
+	local names = Config.Camera.RoofNames or {}
+	local x = d
+	while x and x ~= workspace do
+		local n = string.lower(x.Name)
+		for _, key in ipairs(names) do
+			if string.find(n, string.lower(key), 1, true) then
+				return true
+			end
+		end
+		x = x.Parent
+	end
+	return false
+end
+
 local function track(d)
-	if d:IsA("BasePart") and not d:IsA("Terrain") and not isCharacterPart(d) then
+	if d:IsA("BasePart") and not d:IsA("Terrain") and not d:IsDescendantOf(workspace.CurrentCamera) and not isCharacterPart(d) then
 		allParts[d] = true
+		if hasRoofName(d) then
+			roofNamed[d] = true
+		end
 	end
 end
 
@@ -82,6 +101,7 @@ local function buildPartList()
 	workspace.DescendantAdded:Connect(track)
 	workspace.DescendantRemoving:Connect(function(d)
 		allParts[d] = nil
+		roofNamed[d] = nil
 		faded[d] = nil
 	end)
 end
@@ -113,7 +133,7 @@ local function updateRoofs(r)
 			local hy = (math.abs(cf.RightVector.Y) * sz.X + math.abs(cf.UpVector.Y) * sz.Y + math.abs(cf.LookVector.Y) * sz.Z) / 2
 			local bottom, center = pos.Y - hy, pos.Y
 			local h = cfg.RoofHeight or 8
-			if bottom > footY + h or center > footY + h + 8 then
+			if (indoors and roofNamed[part] and center > footY + 2) or bottom > footY + h or center > footY + h + 8 then
 				set[part] = 1
 			elseif indoors and hy * 2 > 4 and dx * dx + dz * dz < wallR * wallR and pos.Y + hy > footY + 4 then
 				-- 실내: 캐릭터보다 카메라 쪽에 있는 키 큰 벽은 숨김 (단면 뷰)

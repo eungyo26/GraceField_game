@@ -21,7 +21,8 @@ local exhausted = false
 local sinceRun = 99
 local facing = "front"
 local sprite = nil -- ImageLabel
-local spriteGui = nil
+local spriteGui = nil -- 카드 Part
+local spriteHrp = nil
 local bobT = 0
 
 -- PlayerModule이 없거나 늦게 뜨면 멈추지 않도록, 못 찾으면 WalkSpeed 0으로 잠그는 방식으로 대체
@@ -103,18 +104,29 @@ local function setupSprite(char)
 		return
 	end
 	local hrp = char:WaitForChild("HumanoidRootPart")
-	spriteGui = Instance.new("BillboardGui")
-	spriteGui.Name = "GF_Sprite"
-	spriteGui.Adornee = hrp
-	spriteGui.Size = UDim2.fromScale(Config.SpriteSize.X, Config.SpriteSize.Y)
-	spriteGui.StudsOffset = Vector3.new(0, Config.SpriteOffsetY, 0)
-	spriteGui.LightInfluence = 1
-	spriteGui.Parent = player:WaitForChild("PlayerGui")
+	-- 세워진 판자(카드) 방식: 세로로 서 있고, 카메라 쪽으로 좌우만 돌아감 (위아래로는 안 꺾임)
+	spriteGui = Instance.new("Part")
+	spriteGui.Name = "GF_SpriteCard"
+	spriteGui.Anchored = true
+	spriteGui.CanCollide = false
+	spriteGui.CanQuery = false
+	spriteGui.CanTouch = false
+	spriteGui.CastShadow = false
+	spriteGui.Transparency = 1
+	spriteGui.Size = Vector3.new(Config.SpriteSize.X, Config.SpriteSize.Y, 0.05)
+	spriteGui.Parent = workspace.CurrentCamera
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = Enum.NormalId.Front
+	sg.LightInfluence = 1
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 100
+	sg.Parent = spriteGui
+	spriteHrp = hrp
 	sprite = Instance.new("ImageLabel")
 	sprite.BackgroundTransparency = 1
 	sprite.Size = UDim2.fromScale(1, 1)
 	sprite.Image = set.front
-	sprite.Parent = spriteGui
+	sprite.Parent = sg
 end
 
 local function updateSprite(char, hum, dt)
@@ -144,7 +156,16 @@ local function updateSprite(char, hum, dt)
 	local h = M.mode == "Crouch" and 0.8 or 1
 	sprite.Size = UDim2.fromScale(1, h)
 	sprite.Position = UDim2.fromScale(0, 1 - h)
-	spriteGui.StudsOffset = Vector3.new(0, Config.SpriteOffsetY + math.abs(math.sin(bobT)) * Config.SpriteBob, 0)
+	-- 카드 위치·방향: 발 위치에 세우고, 카메라 쪽(수평)을 바라보게 + 살짝 뒤로 기울임
+	local cam = workspace.CurrentCamera
+	local base = spriteHrp.Position + Vector3.new(0, Config.SpriteOffsetY + math.abs(math.sin(bobT)) * Config.SpriteBob, 0)
+	local toCam = cam.CFrame.Position - base
+	toCam = Vector3.new(toCam.X, 0, toCam.Z)
+	if toCam.Magnitude > 0.01 then
+		local bottom = base - Vector3.new(0, Config.SpriteSize.Y / 2, 0)
+		local cf = CFrame.lookAt(bottom, bottom + toCam) * CFrame.Angles(math.rad(Config.SpriteTilt or 20), 0, 0)
+		spriteGui.CFrame = cf * CFrame.new(0, Config.SpriteSize.Y / 2, 0)
+	end
 end
 
 ---------------------------------------------------------------- 매 프레임

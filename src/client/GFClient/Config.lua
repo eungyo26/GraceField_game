@@ -15,6 +15,8 @@ Config.Camera = {
 	RoofHeight = 8, -- 캐릭터 발보다 이만큼(스터드) 위에서 시작하는 파트는 지붕·위층으로 보고 숨김
 	RoofRadius = 120, -- 캐릭터 주변 이 거리 안의 지붕만 숨김
 	WallFade = 1,
+	-- 이름에 이 단어가 들어간 모델/파트는 실내에서 항상 숨김 (지붕 조각이 남을 때 추가)
+	RoofNames = { "roof", "shingle", "ceiling", "attic", "지붕", "천장" },
 	IndoorWallRadius = 30, -- 실내일 때 캐릭터에서 카메라 쪽으로 이 거리 안의 벽은 숨김 -- 카메라와 캐릭터 사이 벽 투명도 (1 = 완전히 안 보임)
 }
 
@@ -29,6 +31,7 @@ Config.Sprites = {
 	},
 }
 Config.SpriteSize = Vector2.new(5, 5) -- studs (가로, 세로)
+Config.SpriteTilt = 20 -- 캐릭터 판자를 카메라 반대쪽으로 기울이는 각도(도). 0 = 똑바로 섬, 클수록 위에서 본 느낌이 줄어듦
 Config.SpriteBob = 0.25 -- 걸을 때 위아래로 튀는 높이
 Config.SpriteOffsetY = -0.5 -- 발이 땅에 닿도록 위아래 위치 조정
 
