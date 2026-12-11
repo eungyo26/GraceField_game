@@ -38,7 +38,14 @@ Config.Sprites = {
 }
 Config.SpriteSize = Vector2.new(5, 5) -- studs (가로, 세로)
 Config.SpriteTilt = 20 -- 캐릭터 판자를 카메라 반대쪽으로 기울이는 각도(도). 0 = 똑바로 섬, 클수록 위에서 본 느낌이 줄어듦
-Config.SpriteBob = 0.25 -- 걸을 때 위아래로 튀는 높이
+Config.SpriteBob = 0.35
+-- 걷기 모션. 방향마다 그림을 여러 장 주면 { "rbxassetid://1", "rbxassetid://2" } 처럼 넣으면 번갈아 재생됨
+Config.SpriteAnim = {
+	Sway = 6, -- 걸을 때 좌우로 흔들리는 각도(도)
+	Squash = 0.06, -- 발 디딜 때 눌리는 정도
+	Breath = 0.02, -- 서 있을 때 숨쉬는 정도
+	FramesPerStep = 1, -- 걸음 한 번에 넘길 프레임 수 (프레임 여러 장일 때만)
+} -- 걸을 때 위아래로 튀는 높이
 Config.SpriteOffsetY = -0.5 -- 발이 땅에 닿도록 위아래 위치 조정
 
 -- 이동 (문서 S10-1, S10-2)

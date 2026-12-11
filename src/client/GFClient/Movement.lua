@@ -20,6 +20,7 @@ local locked = 0
 local exhausted = false
 local sinceRun = 99
 local facing = "front"
+local idleT = 0
 local sprite = nil -- ImageLabel
 local spriteGui = nil -- 카드 Part
 local spriteHrp = nil
@@ -95,7 +96,14 @@ end
 ---------------------------------------------------------------- 2D 캐릭터
 local function spriteSet()
 	local s = Config.Sprites.Emma
-	return s and s.front ~= "" and s or nil
+	if not s then
+		return nil
+	end
+	local f = s.front
+	if f == nil or f == "" or (type(f) == "table" and #f == 0) then
+		return nil
+	end
+	return s
 end
 
 local function setupSprite(char)
@@ -152,10 +160,34 @@ local function updateSprite(char, hum, dt)
 		bobT = 0
 	end
 	local set = spriteSet()
-	sprite.Image = set[facing] ~= "" and set[facing] or set.front
-	local h = M.mode == "Crouch" and 0.8 or 1
-	sprite.Size = UDim2.fromScale(1, h)
-	sprite.Position = UDim2.fromScale(0, 1 - h)
+	local moving = dir.Magnitude > 0.1 and locked == 0
+	local a = Config.SpriteAnim
+	-- 이미지: 문자열 하나면 그 그림, 목록 {id1, id2, ...}이면 걸을 때 프레임을 번갈아 보여 줌
+	local img = set[facing]
+	if img == nil or img == "" then
+		img = set.front
+	end
+	if type(img) == "table" then
+		local n = #img
+		local i = moving and (math.floor(bobT / math.pi * 2 * (a.FramesPerStep or 1)) % n) + 1 or 1
+		img = img[i]
+	end
+	sprite.Image = img
+
+	-- 걷기 모션 (그림 한 장으로도 걷는 느낌): 좌우 흔들림 + 눌렸다 펴짐
+	local sway, squash = 0, 0
+	if moving then
+		local run = M.mode == "Run" and 1.5 or 1
+		sway = math.sin(bobT) * (a.Sway or 6) * run
+		squash = math.abs(math.cos(bobT)) * (a.Squash or 0.06) * run
+	else
+		idleT += dt
+		squash = (math.sin(idleT * 2.5) * 0.5 + 0.5) * (a.Breath or 0.02) -- 숨쉬기
+	end
+	local h = (M.mode == "Crouch" and 0.8 or 1) * (1 - squash)
+	local w = 1 + squash * 0.6
+	sprite.Size = UDim2.fromScale(w, h)
+	sprite.Position = UDim2.fromScale((1 - w) / 2, 1 - h)
 	-- 카드 위치·방향: 발 위치에 세우고, 카메라 쪽(수평)을 바라보게 + 살짝 뒤로 기울임
 	local cam = workspace.CurrentCamera
 	local base = spriteHrp.Position + Vector3.new(0, Config.SpriteOffsetY + math.abs(math.sin(bobT)) * Config.SpriteBob, 0)
@@ -163,7 +195,7 @@ local function updateSprite(char, hum, dt)
 	toCam = Vector3.new(toCam.X, 0, toCam.Z)
 	if toCam.Magnitude > 0.01 then
 		local bottom = base - Vector3.new(0, Config.SpriteSize.Y / 2, 0)
-		local cf = CFrame.lookAt(bottom, bottom + toCam) * CFrame.Angles(math.rad(Config.SpriteTilt or 20), 0, 0)
+		local cf = CFrame.lookAt(bottom, bottom + toCam) * CFrame.Angles(math.rad(Config.SpriteTilt or 20), 0, math.rad(sway))
 		spriteGui.CFrame = cf * CFrame.new(0, Config.SpriteSize.Y / 2, 0)
 	end
 end
