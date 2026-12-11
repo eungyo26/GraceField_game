@@ -56,3 +56,15 @@
 ## 조작
 
 WASD 이동 · Shift 달리기 · Ctrl(또는 C) 웅크리기 · E 상호작용 · N 노트 · Space/클릭 대사 넘기기
+
+## 이미지 자동 업로드 (에셋 파이프라인)
+
+1. PNG를 `assets/` 아래 폴더에 넣고 GitHub에 push (GitHub 웹의 Add file → Upload files 도 됨)
+2. GitHub Actions(`Upload assets to Roblox`)가 새로 바뀐 이미지만 Roblox에 올리고
+   `src/client/GFClient/AssetIds.lua`에 ID를 적어서 자동 커밋함 (1~2분)
+3. VS Code에서 `git pull` → 코드에서 `Config.asset("폴더/파일이름")` 으로 사용
+   예: `assets/characters/emma_front.png` → `Config.asset("characters/emma_front")`
+
+처음 한 번 설정: 저장소 Settings → Secrets and variables → Actions
+- Secrets: `ROBLOX_API_KEY` (Creator Dashboard → Open Cloud → API Keys, Assets API 읽기/쓰기)
+- Variables: `ROBLOX_USER_ID` (업로드 계정 숫자 ID). 그룹 게임이면 `ROBLOX_GROUP_ID`
