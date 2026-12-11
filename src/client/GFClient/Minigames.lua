@@ -129,6 +129,20 @@ function MG.exam()
 	submit.MouseButton1Click:Connect(function()
 		done = true
 	end)
+	-- 키보드: 1~4 답 고르기, ←/→ 문항 이동
+	local keyConn = UserInputService.InputBegan:Connect(function(input)
+		local n = input.KeyCode.Value - Enum.KeyCode.One.Value + 1
+		if n >= 1 and n <= 4 and qs[idx].a[n] then
+			answers[idx] = n
+			render()
+		elseif input.KeyCode == Enum.KeyCode.Right or input.KeyCode == Enum.KeyCode.D then
+			idx = math.min(#qs, idx + 1)
+			render()
+		elseif input.KeyCode == Enum.KeyCode.Left or input.KeyCode == Enum.KeyCode.A then
+			idx = math.max(1, idx - 1)
+			render()
+		end
+	end)
 	render()
 
 	local t = cfg.TimeLimit
@@ -137,6 +151,7 @@ function MG.exam()
 		UI.setTimer(t, "시험 ")
 	end
 	UI.setTimer(nil)
+	keyConn:Disconnect()
 	local correct = 0
 	for i, q in ipairs(qs) do
 		if answers[i] == q.correct then
@@ -265,6 +280,18 @@ function MG.boatRide(reverse, arrivePointName)
 		path = rev
 	end
 	local boat = World.find("Points", "Boat")
+	local tempBoat = nil
+	if not boat and #path >= 2 then
+		-- 보트 모델이 없으면 임시 갈색 판 보트
+		tempBoat = Instance.new("Part")
+		tempBoat.Name = "GF_TempBoat"
+		tempBoat.Anchored, tempBoat.CanCollide, tempBoat.CanQuery = true, false, false
+		tempBoat.Size = Vector3.new(4, 1, 7)
+		tempBoat.Color = Color3.fromRGB(240, 235, 220)
+		tempBoat.Material = Enum.Material.SmoothPlastic
+		tempBoat.Parent = workspace.CurrentCamera
+		boat = tempBoat
+	end
 	if #path < 2 or not r then
 		UI.fade(true, 0.5)
 		World.teleport(World.point(arrivePointName))
@@ -287,6 +314,9 @@ function MG.boatRide(reverse, arrivePointName)
 		end
 	end
 	r.Anchored = false
+	if tempBoat then
+		tempBoat:Destroy()
+	end
 	World.teleport(World.point(arrivePointName))
 end
 

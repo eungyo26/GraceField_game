@@ -372,8 +372,22 @@ function UI.toggleNote()
 		ZIndex = 32,
 	}, body)
 	new("UIListLayout", { Padding = UDim.new(0, 14), SortOrder = Enum.SortOrder.LayoutOrder }, sc)
-	for i, n in ipairs(State.notes) do
-		local block = new("Frame", { Size = UDim2.new(1, -10, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = i, ZIndex = 32 }, sc)
+	-- 맨 위: 소지품 (인벤토리)
+	do
+		local it = State.items
+		local inv = ("우유팩 %d · 빨대 %d · 나뭇가지 %d · 가위 %s · 보트 %s"):format(
+			it.milk or 0, it.straw or 0, it.branch or 0, (it.scissors or 0) > 0 and "있음" or "없음", (it.boat or 0) > 0 and "완성" or "없음")
+		local block = new("Frame", { Size = UDim2.new(1, -10, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.fromRGB(235, 222, 195), LayoutOrder = 0, ZIndex = 32 }, sc)
+		corner(block, 8)
+		new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }, block)
+		new("UIListLayout", { Padding = UDim.new(0, 2) }, block)
+		text(block, { Size = UDim2.new(1, 0, 0, 22), Text = "소지품", TextSize = 18, TextColor3 = Color3.fromRGB(140, 90, 40), ZIndex = 33 })
+		text(block, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = inv, TextSize = 17, TextColor3 = Color3.fromRGB(50, 40, 30), ZIndex = 33 })
+	end
+	-- 최근 기록이 위로
+	for i = #State.notes, 1, -1 do
+		local n = State.notes[i]
+		local block = new("Frame", { Size = UDim2.new(1, -10, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = #State.notes - i + 1, ZIndex = 32 }, sc)
 		new("UIListLayout", { Padding = UDim.new(0, 4) }, block)
 		text(block, { Size = UDim2.new(1, 0, 0, 26), Text = n.title, TextSize = 22, TextColor3 = Color3.fromRGB(140, 90, 40), ZIndex = 33 })
 		text(block, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = n.body, TextSize = 18, TextColor3 = Color3.fromRGB(50, 40, 30), ZIndex = 33 })
