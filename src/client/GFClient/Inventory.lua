@@ -656,7 +656,17 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	if it then
 		HUD.toast("item", it.name .. " · " .. it.use, 2)
 	elseif i == 1 then
-		require(script.Parent.UI).toggleNote()
+		-- 아침 노트를 읽은 뒤엔 피그마 아침 노트(S01-01)를 다시 펼침, 그 전엔 간단 노트
+		if State.flag("S01_NOTE_READ") then
+			local Movement = require(script.Parent.Movement)
+			task.spawn(function()
+				Movement.lock()
+				require(script.Parent.SceneUI).morningNote()
+				Movement.unlock()
+			end)
+		else
+			require(script.Parent.UI).toggleNote()
+		end
 	elseif i == 2 then
 		local Book = require(script.Parent.Book)
 		if Book.isOpen() then
