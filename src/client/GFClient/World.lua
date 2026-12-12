@@ -73,36 +73,6 @@ local function mergePlaced()
 	workspace.ChildAdded:Connect(watchTop)
 end
 mergePlaced()
-	local Config = require(script.Parent.Config)
-	for _, top in ipairs(workspace:GetChildren()) do
-		if top:IsA("Folder") and top.Name:sub(1, 9) == "GF_Placed" then
-			if not root then
-				root = Instance.new("Folder")
-				root.Name = "GF"
-				root.Parent = workspace
-			end
-			for _, sub in ipairs(top:GetChildren()) do
-				local dest = root:FindFirstChild(sub.Name)
-				if not dest then
-					dest = Instance.new("Folder")
-					dest.Name = sub.Name
-					dest.Parent = root
-				end
-				for _, item in ipairs(sub:GetChildren()) do
-					local old = dest:FindFirstChild(item.Name)
-					if old then
-						old:Destroy()
-					end
-					if item:IsA("BasePart") and not Config.PlaceMode then
-						item.Transparency = 1
-					end
-					item.Parent = dest
-				end
-			end
-		end
-	end
-end
-mergePlaced()
 
 local function ensureFolder(name)
 	if not root then
