@@ -83,6 +83,24 @@ local function isCharacterPart(p)
 end
 
 local roofNamed = {} -- 이름으로 지붕 판정된 파트
+local treeNamed = {} -- 이름으로 나무·잎 판정된 파트 (실외에서 가까우면 반투명)
+local TREE_KEYS = { "tree", "leaf", "leaves", "bark", "canopy", "bush", "foliage", "나무" }
+local function hasTreeName(d)
+	local x = d
+	for _ = 1, 4 do
+		if not x or x == workspace then
+			break
+		end
+		local n = string.lower(x.Name)
+		for _, key in ipairs(TREE_KEYS) do
+			if string.find(n, key, 1, true) then
+				return true
+			end
+		end
+		x = x.Parent
+	end
+	return false
+end
 local function hasRoofName(d)
 	local names = Config.Camera.RoofNames or {}
 	local x = d
@@ -104,6 +122,9 @@ local function track(d)
 		if hasRoofName(d) then
 			roofNamed[d] = true
 		end
+		if hasTreeName(d) then
+			treeNamed[d] = true
+		end
 	end
 end
 
@@ -115,6 +136,7 @@ local function buildPartList()
 	workspace.DescendantRemoving:Connect(function(d)
 		allParts[d] = nil
 		roofNamed[d] = nil
+		treeNamed[d] = nil
 		faded[d] = nil
 	end)
 end
@@ -143,7 +165,7 @@ local function updateRoofs(r)
 	end
 	for _, o in ipairs(offsets) do
 		local up = workspace:Raycast(r.Position + o, Vector3.new(0, 80, 0), params)
-		if up and up.Instance ~= workspace.Terrain then
+		if up and up.Instance ~= workspace.Terrain and not treeNamed[up.Instance] then -- 나무 밑은 실내 아님
 			indoors = true
 			break
 		end
@@ -169,6 +191,9 @@ local function updateRoofs(r)
 			-- 회전까지 반영한 실제 높이 범위
 			local hy = (math.abs(cf.RightVector.Y) * sz.X + math.abs(cf.UpVector.Y) * sz.Y + math.abs(cf.LookVector.Y) * sz.Z) / 2
 			local bottom, top, center = pos.Y - hy, pos.Y + hy, pos.Y
+			if not indoors and treeNamed[part] and dist < (cfg.TreeFadeRadius or 14) and top > footY + 3 then
+				set[part] = cfg.TreeFade or 0.7 -- 엠마 근처 나무는 반투명
+			end
 			if not indoors then
 				-- 실외: 지붕·위층을 자르지 않음 (건물이 온전히 보이게).
 				-- 캐릭터를 가리는 것만 아래 GetPartsObscuringTarget 에서 반투명 처리
@@ -189,7 +214,7 @@ local function updateRoofs(r)
 				-- 실내: 캐릭터보다 카메라 쪽에 있는 벽·지붕 조각은 숨김 (단면 뷰)
 				local toPart = Vector3.new(dx, 0, dz)
 				-- 파트 중심이 아니라 카메라 쪽 끝 기준 (문 옆 벽 조각만 덩그러니 남지 않게)
-				if toPart:Dot(camDir) + reach * (Config.Camera.WallEdgeFactor or 0.5) > 1.5 then
+				if toPart:Dot(camDir) + reach * (Config.Camera.WallEdgeFactor or 0.15) > 1.5 then
 					set[part] = 1
 				end
 			end

@@ -200,6 +200,9 @@ local function popObjective()
 	local my = popId
 	objWrap.Visible = true
 	TweenService:Create(objWrap, TweenInfo.new(0.25), { GroupTransparency = 0 }):Play()
+	if UIcfg.ObjectiveAlwaysOn ~= false then
+		return -- 목표 패널은 계속 보이게 (사용자 요청)
+	end
 	task.delay(OBJ_SHOW, function()
 		if popId ~= my then
 			return

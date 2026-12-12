@@ -107,7 +107,7 @@ local function refreshInfo(s)
 	info.rows[3].set(last ~= nil)
 	info.doneBlank.Visible = last == nil
 	if last then
-		s:setText(titles[8], last[1])
+		s:setText(titles[8], "✓ " .. last[1])
 		s:setText(details[3], last[2])
 	end
 	s:setText("진행 중", #doing > 0 and "진행 중" or "")

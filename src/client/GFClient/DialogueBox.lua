@@ -200,6 +200,14 @@ local NPC_MODEL_NAMES = {
 	phil = { "Phil", "필" },
 }
 local function isFar(key)
+	-- 2D 그림 NPC면: 화면에 보이면 가까움, 장면에 없으면(숨김) 멀리서 들리는 목소리
+	local okN, Npc = pcall(require, script.Parent.NpcSprites)
+	if okN and Npc.isShown then
+		local shown = Npc.isShown(key)
+		if shown ~= nil then
+			return not shown
+		end
+	end
 	local char = Players.LocalPlayer.Character
 	local hrp = char and char:FindFirstChild("HumanoidRootPart")
 	if not hrp then

@@ -13,14 +13,16 @@ if not cc then
 	cc.Parent = Lighting
 end
 
-local bloom = Lighting:FindFirstChild("GF_Bloom")
-if not bloom then
-	bloom = Instance.new("BloomEffect")
-	bloom.Name = "GF_Bloom"
-	bloom.Intensity = 0.35
-	bloom.Size = 24
-	bloom.Threshold = 1.6
-	bloom.Parent = Lighting
+-- 2D 그림이 하얗게 번지지 않게: 우리 블룸은 안 만들고, 맵 블룸도 약하게
+local old = Lighting:FindFirstChild("GF_Bloom")
+if old then
+	old:Destroy()
+end
+for _, e in ipairs(Lighting:GetChildren()) do
+	if e:IsA("BloomEffect") then
+		e.Intensity = math.min(e.Intensity, (Config.LightingLook or {}).MaxBloom or 0.15)
+		e.Threshold = math.max(e.Threshold, 2)
+	end
 end
 -- 따뜻하고 부드러운 그림자 (피그마 톤)
 local look = Config.LightingLook or {}

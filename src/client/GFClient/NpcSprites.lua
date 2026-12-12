@@ -52,6 +52,25 @@ function N.hasSprite(name)
 	return configFor(name) ~= nil
 end
 
+-- 지금 장면에서 이 NPC들을 숨김 (다음 장면이 되면 다시 표대로). 예: 시험 끝나면 아이들 퇴장
+function N.dismiss(keys)
+	for _, s in pairs(active) do
+		if table.find(keys, s.key) then
+			s.dismissed = s.scene
+		end
+	end
+end
+-- 이 이름의 NPC가 지금 화면에 보이는지 (없으면 nil)
+function N.isShown(key)
+	local found = nil
+	for _, s in pairs(active) do
+		if string.lower(s.key) == string.lower(key) then
+			found = found or s.shownNow == true
+		end
+	end
+	return found
+end
+
 function N.attach(model)
 	if active[model] or not model:IsA("Model") then
 		return
@@ -157,7 +176,12 @@ local function step(dt)
 			continue
 		end
 		hideBody(model)
-		local shown = stage(model, s)
+		local shown = stage(model, s) and s.dismissed ~= s.scene
+		-- 카메라 바로 앞(미니게임 정면 카메라 등)에 있으면 화면을 가리므로 숨김
+		if shown and (model:GetPivot().Position - cam.CFrame.Position).Magnitude < (Config.NpcHideNearCamera or 9) then
+			shown = false
+		end
+		s.shownNow = shown
 		s.card.SurfaceGui.Enabled = shown
 		if not shown then
 			continue
@@ -214,11 +238,16 @@ local function step(dt)
 		s.img.ImageRectSize = Vector2.new(sheet.cell, sheet.cell)
 		s.img.ImageRectOffset = Vector2.new((i % sheet.cols) * sheet.cell, math.floor(i / sheet.cols) * sheet.cell)
 		-- 판자: 발 위치에 세우고 카메라 쪽(수평)을 보게 + 살짝 뒤로 기울임 (엠마와 같은 방식)
+		-- 앉은 아이는 조금 작게 (책상·의자와 크기 맞춤)
+		local wantSize = s.sit and (s.cfg.size * (Config.NpcSitScale or 0.8)) or s.cfg.size
+		if s.card.Size.Y ~= wantSize.Y then
+			s.card.Size = Vector3.new(wantSize.X, wantSize.Y, 0.05)
+		end
 		local bottom = feet + Vector3.new(0, math.abs(math.sin(s.bob)) * (Config.SpriteBob or 0) * 0.6 - (s.sit and (Config.NpcSitDrop or 0.9) or 0), 0)
 		local toCam = cam.CFrame.Position - bottom
 		toCam = Vector3.new(toCam.X, 0, toCam.Z)
 		if toCam.Magnitude > 0.01 then
-			local h = s.cfg.size.Y
+			local h = s.card.Size.Y
 			s.card.CFrame = CFrame.lookAt(bottom, bottom + toCam) * CFrame.Angles(math.rad(Config.SpriteTilt or 12), 0, 0) * CFrame.new(0, h / 2, 0)
 		end
 	end

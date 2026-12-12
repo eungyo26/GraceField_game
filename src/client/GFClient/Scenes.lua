@@ -196,6 +196,7 @@ local function S03()
 		submitted = detail.submitted, intBefore = intBefore, intAfter = State.stats.intellect,
 	})
 	UI.check("exam", true)
+	require(script.Parent.NpcSprites).dismiss({ "Norman", "Leo", "Rea" }) -- 시험 끝나면 아이들 퇴장
 	Cam.clear()
 	Movement.unlock()
 	talk(D.S03_End)
@@ -250,6 +251,21 @@ local function S05()
 	end
 	pending["S05_Scissors"] = "가위 챙기기"
 
+	-- 나뭇가지 자리를 눈에 보이는 상자로 표시 (주우면 사라짐)
+	local branchBoxes = {}
+	for i = 1, need do
+		local p = World.find("Points", "S05_Branch" .. i)
+		if p then
+			p.Transparency = Config.BranchBoxTransparency or 0.2
+			p.Color = Color3.fromRGB(150, 105, 60)
+			p.Material = Enum.Material.Neon
+			local hl = Instance.new("Highlight")
+			hl.FillTransparency = 1
+			hl.OutlineColor = Color3.fromRGB(255, 220, 140)
+			hl.Parent = p
+			branchBoxes[p.Name] = p
+		end
+	end
 	local firstBranch = true
 	local collect = SceneUI.collectHud() -- 피그마 S05 수집 진행 HUD
 	collect.show()
@@ -261,6 +277,14 @@ local function S05()
 		local id = I.waitAny(list)
 		pending[id] = nil
 		if id:find("Branch") then
+			local box = branchBoxes[id]
+			if box then
+				box.Transparency = 1
+				local hl = box:FindFirstChildOfClass("Highlight")
+				if hl then
+					hl:Destroy()
+				end
+			end
 			State.addItem("branch", 1)
 			UI.hud.toast("item", "나뭇가지 +1", 2.5)
 			if firstBranch then
