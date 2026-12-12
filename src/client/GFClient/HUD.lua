@@ -369,9 +369,15 @@ function HUD.setStamina(value, max)
 	staminaValue.Text = tostring(math.floor(value + 0.5))
 end
 
+-- 인벤토리 아이콘(여백 없는 그림)으로 바꿀 때는 칸 안쪽 62% 크기로 가운데 맞춤
 function HUD.setSlotItem(slot, image)
-	if slotItems[slot] then
-		slotItems[slot].Image = image or ""
+	local it = slotItems[slot]
+	if it then
+		it.Image = image or ""
+		it.AnchorPoint = Vector2.new(0.5, 0.5)
+		it.Position = UDim2.fromScale(0.5, 0.5)
+		it.Size = UDim2.fromScale(0.62, 0.62)
+		it.ScaleType = Enum.ScaleType.Fit
 	end
 end
 

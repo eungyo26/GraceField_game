@@ -76,7 +76,7 @@ return {
 	["ui/inv/inv_bg_32"] = "rbxassetid://71278235936216",
 	["ui/inv/inv_bg_33"] = "rbxassetid://84872789495317",
 	["ui/inv/inv_bg_34"] = "rbxassetid://109698806790968",
-	["ui/inv/inv_popup"] = "rbxassetid://70870862329122",
+	["ui/inv/inv_popup"] = "rbxassetid://105731107461890",
 	["ui/inv/inv_shortcuts_1"] = "rbxassetid://105729357730187",
 	["ui/inv/inv_shortcuts_2"] = "rbxassetid://135350691837335",
 	["ui/inv/item_boat"] = "rbxassetid://96387430404223",

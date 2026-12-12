@@ -210,33 +210,31 @@ end
 ---------------------------------------------------------------- 상세 팝업 (꾹 누름)
 local popup = img(canvas, "DetailPopup", "inv_popup", 0, 0, 500, 370, 20)
 popup.Visible = false
-local P = 40 -- 팝업 이미지 안에서 본체 시작 x (왼쪽은 꼬리 자리)
-local popIcon = img(popup, "Icon", nil, P + 38, 10 + 36, 64, 64, 21)
-local popCat = txt(popup, "Category", "", P + 128, 10 + 33, 44, 22, 13, W.Bold, "4f7a4c", { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 21 })
-local popName = txt(popup, "Name", "", P + 128, 10 + 61, 284, 43, ko(30), W.Bold, "4a3a2c", { ZIndex = 21 })
-local popDesc = txt(popup, "Desc", "", P + 28, 10 + 132, 384, 64, ko(16), W.Regular, "5a4a3a", { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 21 })
-txt(popup, "SourceLabel", "획득 장소", P + 42, 10 + 216, 80, 17, ko(14), W.Bold, "9a8466", { ZIndex = 21 })
-txt(popup, "UseLabel", "용도", P + 42, 10 + 240, 80, 17, ko(14), W.Bold, "9a8466", { ZIndex = 21 })
-local popSource = txt(popup, "Source", "", P + 124, 10 + 216, 270, 18, ko(15), W.Medium, "4a3a2c", { ZIndex = 21 })
-local popUse = txt(popup, "Use", "", P + 124, 10 + 240, 270, 18, ko(15), W.Medium, "4a3a2c", { ZIndex = 21 })
+-- 팝업 그림 500x370: 본체는 (40,10)부터 440x331, 왼쪽은 꼬리 자리. 칩 배경·라벨·안내 문구는 그림에 포함
+local popIcon = img(popup, "Icon", nil, 76, 44, 68, 68, 21)
+local popCat = txt(popup, "Category", "", 168, 42, 44, 22, ko(13), W.Bold, "4f7a4c", { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 21 })
+local popName = txt(popup, "Name", "", 168, 70, 284, 43, ko(30), W.Bold, "4a3a2c", { ZIndex = 21 })
+local popDesc = txt(popup, "Desc", "", 68, 148, 384, 52, ko(16), W.Regular, "5a4a3a", { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 21 })
+local popSource = txt(popup, "Source", "", 164, 226, 270, 18, ko(15), W.Medium, "4a3a2c", { ZIndex = 21 })
+local popUse = txt(popup, "Use", "", 164, 250, 270, 18, ko(15), W.Medium, "4a3a2c", { ZIndex = 21 })
 
 local function showPopup(it, slotX, slotY, slotW)
 	popIcon.Image = A(it.icon)
 	if it.span then
-		popIcon.Size = UDim2.fromOffset(64, 32)
-		popIcon.Position = UDim2.fromOffset(P + 38, 10 + 52)
+		popIcon.Size = UDim2.fromOffset(68, 34)
+		popIcon.Position = UDim2.fromOffset(76, 61)
 	else
-		popIcon.Size = UDim2.fromOffset(64, 64)
-		popIcon.Position = UDim2.fromOffset(P + 38, 10 + 36)
+		popIcon.Size = UDim2.fromOffset(68, 68)
+		popIcon.Position = UDim2.fromOffset(76, 44)
 	end
 	popCat.Text = CAT[it.cat]
 	popName.Text = it.name
 	popDesc.Text = it.desc
 	popSource.Text = it.source
 	popUse.Text = it.use
-	-- 꼬리 끝(이미지 x19, y94)이 칸 오른쪽 가운데에 오도록, 화면 밖으로 나가지 않게
-	local x = math.clamp(slotX + slotW + 4 - 19, 0, 1920 - 500)
-	local y = math.clamp(slotY + 50 - 94, 0, 1080 - 370)
+	-- 꼬리 끝(이미지 x20, y67)이 칸 오른쪽 가운데에 오도록, 화면 밖으로 나가지 않게
+	local x = math.clamp(slotX + slotW + 4 - 20, 0, 1920 - 500)
+	local y = math.clamp(slotY + 50 - 67, 0, 1080 - 370)
 	popup.Position = UDim2.fromOffset(x, y)
 	popup.Visible = true
 end
