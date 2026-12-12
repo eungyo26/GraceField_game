@@ -120,6 +120,9 @@ local function stage(model, s)
 		target = World.find("Points", at)
 	end
 	s.wander = (not where and type(rule) == "table" and rule.wander) and rule or nil
+	-- 표에 facing("back" 등)·sit(앉은 높이)이 있으면 그대로 (시험실 아이들 뒷모습)
+	s.force = type(rule) == "table" and rule.facing or nil
+	s.sit = type(rule) == "table" and rule.sit or nil
 	s.wtarget = nil
 	s.shown = (where ~= nil) or (rule ~= nil)
 	if typeof(target) == "CFrame" then
@@ -199,6 +202,9 @@ local function step(dt)
 			s.t = 0
 			s.bob = 0
 		end
+		if s.force then
+			s.facing = s.force
+		end
 		local sheet = s.cfg.sheets[s.facing]
 		if sheet.image == "" then
 			sheet = s.cfg.sheets.front
@@ -208,7 +214,7 @@ local function step(dt)
 		s.img.ImageRectSize = Vector2.new(sheet.cell, sheet.cell)
 		s.img.ImageRectOffset = Vector2.new((i % sheet.cols) * sheet.cell, math.floor(i / sheet.cols) * sheet.cell)
 		-- 판자: 발 위치에 세우고 카메라 쪽(수평)을 보게 + 살짝 뒤로 기울임 (엠마와 같은 방식)
-		local bottom = feet + Vector3.new(0, math.abs(math.sin(s.bob)) * (Config.SpriteBob or 0) * 0.6, 0)
+		local bottom = feet + Vector3.new(0, math.abs(math.sin(s.bob)) * (Config.SpriteBob or 0) * 0.6 - (s.sit and (Config.NpcSitDrop or 1.6) or 0), 0)
 		local toCam = cam.CFrame.Position - bottom
 		toCam = Vector3.new(toCam.X, 0, toCam.Z)
 		if toCam.Magnitude > 0.01 then
