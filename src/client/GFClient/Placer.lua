@@ -55,6 +55,8 @@ local ITEMS = {
 	{ "NPC", "Norman", "npc", "노먼 (기존 모델 복제)" },
 	{ "NPC", "Mama", "npc", "마마 (기존 모델 복제)" },
 	{ "NPC", "Don", "npc", "돈 (기존 모델 복제)" },
+	{ "NPC", "Leo", "npc", "레오 (2D 스프라이트)" },
+	{ "NPC", "Rea", "npc", "레아 (2D 스프라이트)" },
 }
 
 local SIZES = {
