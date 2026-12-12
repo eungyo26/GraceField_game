@@ -173,8 +173,95 @@ local plateName = new("TextLabel", {
 	ZIndex = 6,
 }, plate)
 
+local tense = false -- 긴장 모드 (아래 '모드'에서 바꿈)
+---------------------------------------------------------------- 캐릭터 입식 그림 (피그마 '대화 에셋')
+-- 말하는 NPC는 밝게, 같은 대화에 나온 다른 NPC·엠마가 말할 때는 어둡게. 엠마(플레이어)는 그림 없음.
+-- 처음 나온 NPC는 왼쪽, 두 번째는 오른쪽(선택지 패널이 오른쪽에 뜨므로). 대화가 끝나면 비움.
+local PORTRAIT = { -- 이름 앞부분 → 그림 키, 원본 크기
+	{ "^마마", "mama", 683, 969 },
+	{ "^이사벨라", "mama", 683, 969 },
+	{ "^노먼", "norman", 453, 880 },
+	{ "^레오", "leo", 484, 925 },
+	{ "^레이", "leo", 484, 925 },
+	{ "^레아", "rea", 442, 904 },
+	{ "^필", "phil", 428, 795 },
+}
+local P_SCALE = 0.78 -- 그림 크기 (원본 대비)
+local P_SLOTS = { 470, 1450 } -- 그림 가운데 x
+local DIM = Color3.fromRGB(120, 120, 120) -- 피그마 inactive 버전과 비슷한 어둡기
+local portraitLayer = new("Frame", {
+	Name = "Portraits",
+	BackgroundTransparency = 1,
+	Size = UDim2.fromScale(1, 1),
+	ZIndex = 0, -- 대사 박스 뒤
+}, canvas)
+local cast = {} -- { key=, img=, slot= }
+local function portraitFor(name)
+	for _, p in ipairs(PORTRAIT) do
+		if name:find(p[1]) then
+			return p
+		end
+	end
+end
+local function clearCast()
+	for _, c in ipairs(cast) do
+		c.img:Destroy()
+	end
+	cast = {}
+end
+local function updateCast(name)
+	local p = portraitFor(name)
+	local active
+	if p then
+		for _, c in ipairs(cast) do
+			if c.key == p[2] then
+				active = c
+			end
+		end
+		if not active then
+			local slot = #cast + 1
+			if slot > #P_SLOTS then -- 세 번째 NPC: 가장 오래 말 안 한 쪽 자리를 바꿈
+				table.sort(cast, function(a, b)
+					return a.t < b.t
+				end)
+				slot = cast[1].slot
+				cast[1].img:Destroy()
+				table.remove(cast, 1)
+			end
+			local w, h = math.floor(p[3] * P_SCALE), math.floor(p[4] * P_SCALE)
+			local img = new("ImageLabel", {
+				Name = p[2],
+				BackgroundTransparency = 1,
+				Image = Config.asset("ui/portrait/" .. p[2]),
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.fromOffset(P_SLOTS[slot], 1080 + 24),
+				Size = UDim2.fromOffset(w, h),
+				ImageTransparency = 1,
+				ZIndex = 0,
+			}, portraitLayer)
+			TweenService:Create(img, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				ImageTransparency = 0,
+				Position = UDim2.fromOffset(P_SLOTS[slot], 1080),
+			}):Play()
+			active = { key = p[2], img = img, slot = slot, t = 0 }
+			table.insert(cast, active)
+		end
+		active.t = os.clock()
+	end
+	for _, c in ipairs(cast) do
+		local on = c == active
+		-- 노먼은 긴장 모드에서 걱정하는 표정
+		if c.key == "norman" then
+			c.img.Image = Config.asset(tense and "ui/portrait/norman_worried" or "ui/portrait/norman")
+		end
+		TweenService:Create(c.img, TweenInfo.new(0.15), { ImageColor3 = on and Color3.new(1, 1, 1) or DIM }):Play()
+		c.img.ZIndex = on and 1 or 0
+	end
+end
+
 local function setSpeaker(name)
 	name = name or ""
+	updateCast(name)
 	plate.Visible = name ~= ""
 	if name == "" then
 		return
@@ -188,7 +275,6 @@ local function setSpeaker(name)
 end
 
 ---------------------------------------------------------------- 모드 (일상 / 긴장)
-local tense = false
 local function applyMode()
 	local key = tense and "dlg_box_tense_" or "dlg_box_normal_"
 	for i = 1, 3 do
@@ -213,6 +299,7 @@ local function open()
 end
 function Dialogue.hide()
 	gui.Enabled = false
+	clearCast()
 	nextMark.Visible = false
 	if HUD.setDialogueOpen then
 		HUD.setDialogueOpen(false)

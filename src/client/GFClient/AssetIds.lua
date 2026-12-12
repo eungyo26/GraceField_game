@@ -149,4 +149,10 @@ return {
 	["ui/inv/tab_material_selected"] = "rbxassetid://74021075437698",
 	["ui/inv/tab_tool_default"] = "rbxassetid://93611512447408",
 	["ui/inv/tab_tool_selected"] = "rbxassetid://89665714881180",
+	["ui/portrait/leo"] = "rbxassetid://121540434201272",
+	["ui/portrait/mama"] = "rbxassetid://118139286991730",
+	["ui/portrait/norman"] = "rbxassetid://127238545227112",
+	["ui/portrait/norman_worried"] = "rbxassetid://133940005014889",
+	["ui/portrait/phil"] = "rbxassetid://94952777047098",
+	["ui/portrait/rea"] = "rbxassetid://132116699326898",
 }

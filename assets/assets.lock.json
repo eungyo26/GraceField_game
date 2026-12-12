@@ -590,5 +590,29 @@
   "characters/rea_walk_right": {
     "hash": "9a76c3f75e621863cf670fa939e60efeefbf591aa1e6c1b8a06ab2c5709b2b67",
     "id": "139888089670136"
+  },
+  "ui/portrait/mama": {
+    "hash": "d077a8b9fdbdeaa8e31f19f49efd5ad13158e8ce9d660f525fbf0b63aa1aca5b",
+    "id": "118139286991730"
+  },
+  "ui/portrait/norman": {
+    "hash": "bf1fa0d0f05605f54a63addc7a3fee3c4acdc061929b05bb16fad257f3d88105",
+    "id": "127238545227112"
+  },
+  "ui/portrait/norman_worried": {
+    "hash": "1601c817bd80f0cd488b97630dc57d499afb09d4c45b5648fb200efd6b107819",
+    "id": "133940005014889"
+  },
+  "ui/portrait/leo": {
+    "hash": "ad2916fe7465c5f89127c56ff6e0422b84c96d8fb026ae2c49db30cee03dcbd2",
+    "id": "121540434201272"
+  },
+  "ui/portrait/rea": {
+    "hash": "e1285a0666c3ef53ef7bfefd7a8ec478b6fec6570f8a22856ba958fce3690874",
+    "id": "132116699326898"
+  },
+  "ui/portrait/phil": {
+    "hash": "de4d2a7a77a5f893da26760f5079f196397bc70e6e0d2c52882fbb3b7bab4309",
+    "id": "94952777047098"
   }
 }
