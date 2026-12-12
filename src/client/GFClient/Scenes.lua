@@ -145,6 +145,7 @@ local function S02()
 	if State.item("milk") >= 30 then
 		UI.check("milk", true)
 	end
+	require(script.Parent.NpcSprites).dismiss({ "Norman", "Leo", "Rea" }) -- 식사 끝나면 아이들 퇴장
 	Cam.clear()
 	UI.play(D.S02_End)
 	Movement.unlock()
@@ -207,6 +208,19 @@ end
 ---------------------------------------------------------------- S04
 local function S04()
 	clock("S04")
+	-- 대화 전에 노먼을 엠마 옆(화면 오른쪽)에 앞모습으로 세움
+	do
+		local r = World.root()
+		if r then
+			local right = workspace.CurrentCamera.CFrame.RightVector
+			right = Vector3.new(right.X, 0, right.Z)
+			right = right.Magnitude > 0.1 and right.Unit or Vector3.new(1, 0, 0)
+			local hum = r.Parent:FindFirstChildOfClass("Humanoid")
+			local footY = r.Position.Y - r.Size.Y / 2 - (hum and hum.HipHeight or 2)
+			local p = r.Position + right * (Config.NormanS04Gap or 5)
+			require(script.Parent.NpcSprites).bringTo("Norman", Vector3.new(p.X, footY, p.Z), "front")
+		end
+	end
 	talk(D.S04_Start)
 	Movement.lock()
 	local choice = SceneUI.tagChoice() -- 피그마 S04-01 참여 선택 (1~4)
@@ -627,6 +641,20 @@ local function titleScreen()
 	gui:Destroy()
 	Movement.unlock()
 end
+
+-- 재료가 다 모이면 어느 장면에서든 목표 목록에 체크 (한 번 체크되면 유지)
+local autoChecked = {}
+State.Changed:Connect(function()
+	local c = Config.Craft
+	if not autoChecked.milk and State.item("milk") >= c.MilkNeeded then
+		autoChecked.milk = true
+		UI.check("milk", true)
+	end
+	if not autoChecked.branch and State.item("branch") >= c.BranchNeeded then
+		autoChecked.branch = true
+		UI.check("branch", true)
+	end
+end)
 
 function Scenes.run(startAt)
 	startAt = startAt or 1

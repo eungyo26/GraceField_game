@@ -30,53 +30,130 @@ Lighting.ShadowSoftness = look.ShadowSoftness or 0.4
 Lighting.EnvironmentSpecularScale = look.EnvironmentSpecularScale or 0.35
 Lighting.EnvironmentDiffuseScale = look.EnvironmentDiffuseScale or 0.6
 
--- 실내에서는 지붕을 숨겨서 햇빛이 그대로 쏟아지므로 노출을 낮춤 (2층이 너무 밝은 문제)
+-- 시간이 흐르는 조명: 게임 시계(hour)가 장면 사이에서 계속 흐르고, 조명도 시각에 맞춰 섞임
+--  · 장면이 바뀌면 그 장면 시각(Config.Clock)으로 2초 동안 빠르게 감음
+--  · 장면 안에서는 Config.TimeFlow.MinutesPerSecond 속도로 흐르다가 다음 장면 시각 직전에서 멈춤
+--  · 조명은 Config.TimeFlow.Keys (시각 → 프리셋) 사이를 보간
+local RunService = game:GetService("RunService")
+local flow = Config.TimeFlow or {}
+local KEYS = flow.Keys or { { 0, "Night" }, { 5.5, "Night" }, { 7, "Morning" }, { 10, "Day" }, { 16, "Day" }, { 18, "Evening" }, { 20, "Night" }, { 24, "Night" } }
+
 local indoor = false
-local current = nil
-local function apply(seconds)
-	local p = current or Config.Atmosphere.Day
-	local t = TweenInfo.new(seconds or 0.6, Enum.EasingStyle.Sine)
-	TweenService:Create(Lighting, t, {
-		ExposureCompensation = indoor and (p.IndoorExposure or look.IndoorExposure or -0.6) or (p.OutdoorExposure or 0),
-		Brightness = p.Brightness * (indoor and (look.IndoorBrightness or 0.6) or 1),
-	}):Play()
+local hour = nil
+local goalHour = nil -- 장면 바뀔 때 감아 갈 시각
+local capHour = nil -- 이 장면에서 넘지 않을 시각
+local presetName = nil
+
+local function lerpN(a, b, t)
+	return a + (b - a) * t
 end
-function A.setIndoor(on)
-	indoor = on
-	apply(0.6)
+local function blend(h)
+	h = h % 24
+	for i = 1, #KEYS - 1 do
+		local k1, k2 = KEYS[i], KEYS[i + 1]
+		if h >= k1[1] and h <= k2[1] then
+			local t = k2[1] > k1[1] and (h - k1[1]) / (k2[1] - k1[1]) or 0
+			t = t * t * (3 - 2 * t)
+			local a, b = Config.Atmosphere[k1[2]], Config.Atmosphere[k2[2]]
+			local out = {}
+			for key, va in pairs(a) do
+				local vb = b[key]
+				if typeof(va) == "number" and typeof(vb) == "number" then
+					out[key] = lerpN(va, vb, t)
+				elseif typeof(va) == "Color3" and typeof(vb) == "Color3" then
+					out[key] = va:Lerp(vb, t)
+				else
+					out[key] = va
+				end
+			end
+			return out, (t < 0.5 and k1[2] or k2[2])
+		end
+	end
+	return Config.Atmosphere.Day, "Day"
 end
 
--- scene: "S01" 등. Config.Clock 에 시간, Config.Atmosphere 에 분위기 프리셋
-function A.set(scene, seconds)
-	local hour = Config.Clock[scene]
+local function applyHour(h)
+	local p, name = blend(h)
+	Lighting.ClockTime = h % 24
+	Lighting.Brightness = p.Brightness * (indoor and (look.IndoorBrightness or 0.6) or 1)
+	Lighting.Ambient = p.Ambient
+	Lighting.OutdoorAmbient = p.OutdoorAmbient
+	Lighting.ExposureCompensation = indoor and (p.IndoorExposure or look.IndoorExposure or -0.6) or (p.OutdoorExposure or 0)
+	if p.ColorShift then
+		Lighting.ColorShift_Top = p.ColorShift
+	end
+	cc.TintColor = p.Tint
+	cc.Saturation = p.Saturation
+	cc.Brightness = p.Exposure
+	cc.Contrast = p.Contrast or 0
+	if name ~= presetName then
+		presetName = name
+		-- 맵에 원래 있던 밤 전용 색보정(차가운 톤)은 밤에만 켬
+		for _, e in ipairs(Lighting:GetChildren()) do
+			if e:IsA("ColorCorrectionEffect") and e ~= cc and string.find(e.Name, "Night") then
+				e.Enabled = name == "Night"
+			end
+		end
+	end
+	pcall(function()
+		require(script.Parent.HUD).setHour(h)
+	end)
+end
+
+function A.setIndoor(on)
+	indoor = on
+end
+
+-- 지금 게임 시각 (없으면 nil)
+function A.hour()
+	return hour
+end
+
+local acc = 0
+RunService.Heartbeat:Connect(function(dt)
 	if not hour then
 		return
 	end
-	local presetName = (Config.AtmosphereByScene or {})[scene] or "Day"
-	local p = Config.Atmosphere[presetName]
-	local t = TweenInfo.new(seconds or 2, Enum.EasingStyle.Sine)
-	TweenService:Create(Lighting, t, {
-		ClockTime = hour,
-		Brightness = p.Brightness,
-		Ambient = p.Ambient,
-		OutdoorAmbient = p.OutdoorAmbient,
-	}):Play()
-	TweenService:Create(cc, t, { TintColor = p.Tint, Saturation = p.Saturation, Brightness = p.Exposure, Contrast = p.Contrast or 0 }):Play()
-	if p.ColorShift then
-		TweenService:Create(Lighting, t, { ColorShift_Top = p.ColorShift }):Play()
+	if goalHour then
+		-- 장면 시각으로 빠르게 감기 (2초)
+		local step = math.max(0.05, math.abs(goalHour - hour)) * dt / 2 * 3
+		if math.abs(goalHour - hour) <= step then
+			hour = goalHour
+			goalHour = nil
+		else
+			hour += (goalHour > hour and 1 or -1) * step
+		end
+	elseif not flow.Off then
+		local nextH = capHour or hour
+		hour = math.min(nextH, hour + (flow.MinutesPerSecond or 0.5) / 60 * dt)
 	end
-	current = p
-	-- 맵에 원래 있던 밤 전용 색보정(차가운 톤)은 밤에만 켬 (낮의 따뜻한 톤과 섞이지 않게)
-	for _, e in ipairs(Lighting:GetChildren()) do
-		if e:IsA("ColorCorrectionEffect") and e ~= cc and string.find(e.Name, "Night") then
-			e.Enabled = presetName == "Night"
+	acc += dt
+	if acc >= 0.1 or goalHour then
+		acc = 0
+		applyHour(hour)
+	end
+end)
+
+-- scene: "S01" 등. Config.Clock 에 장면 시작 시각
+function A.set(scene, seconds)
+	local h = Config.Clock[scene]
+	if not h then
+		return
+	end
+	-- 다음 장면 시각 = 이 장면에서 흘러갈 수 있는 끝 (조금 못 미치게)
+	local nextH = nil
+	for _, v in pairs(Config.Clock) do
+		if v > h and (not nextH or v < nextH) then
+			nextH = v
 		end
 	end
-	task.delay(seconds or 2, function()
-		if current == p then
-			apply(0.6)
-		end
-	end)
+	capHour = nextH and (nextH - 0.05) or (h + (flow.LastSceneHours or 1))
+	if not hour then
+		hour = h
+		applyHour(h)
+	elseif h > hour then
+		goalHour = h
+	end
 end
 
 return A

@@ -283,6 +283,22 @@ function HUD.setDDay(n)
 	ddayText.Text = "D-" .. tostring(n)
 end
 
+-- 흐르는 시계 (Atmosphere가 계속 부름): Day 시각·시간대 칩만 바꿈
+local lastMinute = -1
+function HUD.setHour(hour)
+	local h = math.floor(hour)
+	local m = math.floor((hour - h) * 60)
+	if h * 60 + m == lastMinute then
+		return
+	end
+	lastMinute = h * 60 + m
+	local key, label = timeKey(hour)
+	dayTime.Text = ("Day %d · %s %02d:%02d"):format(UIcfg.Day or 1, label, h % 24, m)
+	if pill.Image ~= A("chip_pill_" .. key) then
+		HUD.setPlace(key, place.Text)
+	end
+end
+
 -- 장면 코드로 시간대 칩·Day 시각·목표 패널 장면 표시를 한 번에
 function HUD.setScene(scene)
 	sceneLabel.Text = scene or ""

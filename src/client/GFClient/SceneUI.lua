@@ -237,17 +237,29 @@ function SceneUI.collectHud()
 		s:setText("30 / 30", ("%d / %d"):format(m, need.MilkNeeded))
 		s:setText("미완료", sc and "챙김" or "미완료")
 		local done = { b >= need.BranchNeeded, m >= need.MilkNeeded, sc }
-		local checks = { s:label("Text", 1), s:label("✓"), s:label("Text", 2) }
-		for i = 1, 3 do
-			s.boxes[i].BackgroundColor3 = Color3.fromHex(done[i] and "5E9468" or "2B3D34")
-			if checks[i] then
-				checks[i].Text = done[i] and "✓" or ""
-				checks[i].Size = UDim2.fromOffset(19, 18)
-				checks[i].Position = UDim2.fromOffset(1641, ({ 232, 256, 280 })[i])
-				checks[i].TextXAlignment = Enum.TextXAlignment.Center
-				checks[i].TextYAlignment = Enum.TextYAlignment.Center
-				checks[i].Visible = true
+		-- 피그마 체크 글자는 줄 순서가 섞여 있어서 쓰지 않고, 상자마다 직접 ✓ 를 그림
+		for _, l in ipairs({ s:label("Text", 1), s:label("✓"), s:label("Text", 2) }) do
+			if l then
+				l.Visible = false
 			end
+		end
+		for i = 1, 3 do
+			local box = s.boxes[i]
+			box.BackgroundColor3 = Color3.fromHex(done[i] and "5E9468" or "2B3D34")
+			local mark = box:FindFirstChild("GF_Check")
+			if not mark then
+				mark = Instance.new("TextLabel")
+				mark.Name = "GF_Check"
+				mark.BackgroundTransparency = 1
+				mark.Size = UDim2.fromScale(1, 1)
+				mark.Font = Enum.Font.GothamBold
+				mark.TextScaled = true
+				mark.TextColor3 = Color3.new(1, 1, 1)
+				mark.Text = "✓"
+				mark.ZIndex = box.ZIndex + 1
+				mark.Parent = box
+			end
+			mark.Visible = done[i]
 		end
 	end
 	function api.show()

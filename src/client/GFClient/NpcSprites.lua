@@ -71,6 +71,26 @@ function N.isShown(key)
 	return found
 end
 
+-- 이 NPC를 지금 장면에서 특정 위치(발 위치 Vector3)에 세움. facing: "front" 등 (nil이면 방향 자동)
+function N.bringTo(key, feetPos, facing)
+	for model, s in pairs(active) do
+		if string.lower(s.key) == string.lower(key) and model.Parent then
+			local State = require(script.Parent.State)
+			s.scene = State.scene -- 장면 표가 다시 덮어쓰지 않게
+			s.shown = true
+			s.dismissed = nil
+			s.wander = nil
+			s.force = facing
+			s.sit = nil
+			local pivot = model:GetPivot()
+			local bb, size = model:GetBoundingBox()
+			local up = pivot.Position.Y - (bb.Position.Y - size.Y / 2)
+			model:PivotTo(CFrame.new(feetPos.X, feetPos.Y + up, feetPos.Z) * (pivot - pivot.Position))
+			s.last = nil
+		end
+	end
+end
+
 function N.attach(model)
 	if active[model] or not model:IsA("Model") then
 		return

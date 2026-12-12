@@ -59,10 +59,38 @@ function MG.meal()
 		banner.set(false)
 	end)
 
+	local eatBtn
+	local pressShade
 	local function press()
 		rows[1].value += 1
+		-- 연타할 때 오른쪽 식사하기 버튼이 눌리는 느낌 (어둡게 + 살짝 작아짐)
+		if pressShade then
+			pressShade.BackgroundTransparency = 0.45
+			game:GetService("TweenService"):Create(pressShade, TweenInfo.new(0.12), { BackgroundTransparency = 1 }):Play()
+			local sc = eatBtn:FindFirstChild("PressScale")
+			if sc then
+				sc.Scale = 0.94
+				game:GetService("TweenService"):Create(sc, TweenInfo.new(0.12), { Scale = 1 }):Play()
+			end
+		end
 	end
-	s:button("EatButton · 식사하기 (ImageButton)", press)
+	eatBtn = s:button("EatButton · 식사하기 (ImageButton)", press)
+	if eatBtn then
+		pressShade = Instance.new("Frame")
+		pressShade.Name = "PressShade"
+		pressShade.BackgroundColor3 = Color3.new(0, 0, 0)
+		pressShade.BackgroundTransparency = 1
+		pressShade.BorderSizePixel = 0
+		pressShade.Size = UDim2.fromScale(1, 1)
+		pressShade.ZIndex = 7
+		pressShade.Parent = eatBtn
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 10)
+		c.Parent = pressShade
+		local sc = Instance.new("UIScale")
+		sc.Name = "PressScale"
+		sc.Parent = eatBtn
+	end
 	local conn = UserInputService.InputBegan:Connect(function(input)
 		if input.KeyCode == Enum.KeyCode.Space then
 			press()

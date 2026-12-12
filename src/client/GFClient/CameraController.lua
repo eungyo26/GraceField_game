@@ -116,8 +116,15 @@ local function hasRoofName(d)
 	return false
 end
 
+-- 카메라 판정에서 빼는 것: 호수 투명벽, 마커 모음
+local function ignoredRoot(d)
+	local b = workspace:FindFirstChild("GF_LakeBarrier")
+	local g = workspace:FindFirstChild("GF_Placed")
+	return (b and d:IsDescendantOf(b)) or (g and d:IsDescendantOf(g))
+end
+
 local function track(d)
-	if d:IsA("BasePart") and not d:IsA("Terrain") and not d:IsDescendantOf(workspace.CurrentCamera) and not isCharacterPart(d) then
+	if d:IsA("BasePart") and not d:IsA("Terrain") and not d:IsDescendantOf(workspace.CurrentCamera) and not isCharacterPart(d) and not ignoredRoot(d) then
 		allParts[d] = true
 		if hasRoofName(d) then
 			roofNamed[d] = true
@@ -152,10 +159,32 @@ local function updateRoofs(r)
 	local rx, rz = r.Position.X, r.Position.Z
 	local radius = cfg.RoofRadius or 120
 	local set = {}
-	-- 실내 판정: 머리 위 여러 지점으로 쏜 광선 중 하나라도 파트(천장)에 맞으면 실내
+	-- 실내 판정: 머리 위 여러 지점으로 쏜 광선 중 하나라도 '보이는' 파트(천장)에 맞으면 실내
+	-- (투명한 파트·호수 벽·마커·나무는 무시하고 계속 위로)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { r.Parent }
+	local ignore = { r.Parent, workspace.CurrentCamera }
+	for _, n in ipairs({ "GF_LakeBarrier", "GF_Placed" }) do
+		local f = workspace:FindFirstChild(n)
+		if f then
+			table.insert(ignore, f)
+		end
+	end
+	params.FilterDescendantsInstances = ignore
+	local function solidCast(origin, dir)
+		for _ = 1, 6 do
+			local hit = workspace:Raycast(origin, dir, params)
+			if not hit or hit.Instance == workspace.Terrain then
+				return nil
+			end
+			local part = hit.Instance
+			if part.Transparency < 0.9 and not treeNamed[part] and not isCharacterPart(part) then
+				return hit
+			end
+			params:AddToFilter(part)
+		end
+		return nil
+	end
 	local indoors = false
 	local offsets = {}
 	for x = -6, 6, 3 do
@@ -164,12 +193,37 @@ local function updateRoofs(r)
 		end
 	end
 	for _, o in ipairs(offsets) do
-		local up = workspace:Raycast(r.Position + o, Vector3.new(0, 80, 0), params)
-		if up and up.Instance ~= workspace.Terrain and not treeNamed[up.Instance] then -- 나무 밑은 실내 아님
+		if solidCast(r.Position + o, Vector3.new(0, 80, 0)) then
 			indoors = true
 			break
 		end
 	end
+	-- 지금 들어간 방의 범위(수평 상자): 허리·머리 위 높이에서 네 방향으로 벽까지 거리
+	-- 방 안에 있는 동안은 상자를 유지해서 걸을 때 깜빡이지 않게
+	local room = Cam.room
+	local px, pz = r.Position.X, r.Position.Z
+	if not indoors then
+		room = nil
+	elseif not room or px < room.minX + 0.5 or px > room.maxX - 0.5 or pz < room.minZ + 0.5 or pz > room.maxZ - 0.5 then
+		local reachMax = cfg.RoomRayLength or 60
+		local dists = {}
+		for i, d in ipairs({ Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(0, 0, -1) }) do
+			-- 가구에 걸리지 않게 문 위 높이부터 쏘고, 안 맞으면 조금 낮게
+			local best = reachMax
+			for _, hgt in ipairs(cfg.RoomRayHeights or { 8.5, 6 }) do
+				local hit = solidCast(Vector3.new(px, footY + hgt, pz), d * reachMax)
+				if hit then
+					best = (hit.Position - Vector3.new(px, footY + hgt, pz)).Magnitude
+					break
+				end
+			end
+			dists[i] = best
+		end
+		room = { maxX = px + dists[1], minX = px - dists[2], maxZ = pz + dists[3], minZ = pz - dists[4] }
+		local w, l = room.maxX - room.minX, room.maxZ - room.minZ
+		room.corridor = math.min(w, l) < (cfg.CorridorWidth or 12) and math.max(w, l) / math.max(math.min(w, l), 1) > (cfg.CorridorRatio or 2.2)
+	end
+	Cam.room = room
 	if Cam.indoors ~= indoors then
 		pcall(function()
 			require(script.Parent.Atmosphere).setIndoor(indoors)
@@ -179,7 +233,6 @@ local function updateRoofs(r)
 	-- 카메라 쪽 방향 (수평)
 	local off = Cam.offset()
 	local camDir = Vector3.new(off.X, 0, off.Z).Unit
-	local wallR = cfg.IndoorWallRadius or 30
 	local h = cfg.RoofHeight or 5
 	for part in pairs(allParts) do
 		local pos = part.Position
@@ -210,11 +263,23 @@ local function updateRoofs(r)
 			elseif center > footY + h + (cfg.RoofCenterExtra or 4) then
 				-- 중심이 머리보다 한참 위인 것 (기울어진 지붕·서까래·높은 외벽)
 				set[part] = 1
-			elseif indoors and dist < wallR and top > footY + 4 then
-				-- 실내: 캐릭터보다 카메라 쪽에 있는 벽·지붕 조각은 숨김 (단면 뷰)
-				local toPart = Vector3.new(dx, 0, dz)
-				-- 파트 중심이 아니라 카메라 쪽 끝 기준 (문 옆 벽 조각만 덩그러니 남지 않게)
-				if toPart:Dot(camDir) + reach * (Config.Camera.WallEdgeFactor or 0.15) > 1.5 then
+			elseif room and not room.corridor and top > footY + 4 then
+				-- 실내: 지금 들어간 방의 카메라 쪽 벽만 숨김 (단면 뷰). 옆방·복도 벽은 그대로
+				local hx = (math.abs(cf.RightVector.X) * sz.X + math.abs(cf.UpVector.X) * sz.Y + math.abs(cf.LookVector.X) * sz.Z) / 2
+				local hz = (math.abs(cf.RightVector.Z) * sz.X + math.abs(cf.UpVector.Z) * sz.Y + math.abs(cf.LookVector.Z) * sz.Z) / 2
+				local M = cfg.RoomWallMargin or 2.5
+				local inZ = pos.Z + hz > room.minZ - M and pos.Z - hz < room.maxZ + M
+				local inX = pos.X + hx > room.minX - M and pos.X - hx < room.maxX + M
+				local hit = false
+				if math.abs(camDir.X) > 0.2 and inZ then
+					local planeX = camDir.X > 0 and room.maxX or room.minX
+					hit = math.abs(pos.X - planeX) < hx + M
+				end
+				if not hit and math.abs(camDir.Z) > 0.2 and inX then
+					local planeZ = camDir.Z > 0 and room.maxZ or room.minZ
+					hit = math.abs(pos.Z - planeZ) < hz + M
+				end
+				if hit then
 					set[part] = 1
 				end
 			end
@@ -249,9 +314,18 @@ local function updateOcclusion(camPos, r)
 	local ok, parts = pcall(function()
 		return camera:GetPartsObscuringTarget(targets, { r.Parent })
 	end)
+	local blocked = false
 	if ok and parts then
 		local propFade = Config.Camera.PropFade or 0.75
 		for _, part in ipairs(parts) do
+			if ignoredRoot(part) or part.Transparency >= 0.9 then
+				continue
+			end
+			if Cam.indoors and not now[part] and part:IsA("BasePart") and not isCharacterPart(part) then
+				-- 실내: 벽을 그때그때 투명하게 하지 않음 (깜빡임 방지). 대신 엠마를 벽 위에 그림
+				blocked = true
+				continue
+			end
 			if not now[part] and part:IsA("BasePart") and not isCharacterPart(part) then
 				now[part] = Config.Camera.WallFade or 0.85
 				-- 나무·소품처럼 작은 모델은 조각 하나가 아니라 모델 전체를 같이 흐리게 (구멍 난 것처럼 안 보이게)
@@ -270,6 +344,11 @@ local function updateOcclusion(camPos, r)
 				end
 			end
 		end
+	end
+	local card = workspace.CurrentCamera:FindFirstChild("GF_SpriteCard")
+	local sg = card and card:FindFirstChildOfClass("SurfaceGui")
+	if sg and sg.AlwaysOnTop ~= blocked then
+		sg.AlwaysOnTop = blocked
 	end
 	for part, v in pairs(now) do
 		if part.LocalTransparencyModifier ~= v then
