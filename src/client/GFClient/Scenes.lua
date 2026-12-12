@@ -644,7 +644,7 @@ end
 
 -- 재료가 다 모이면 어느 장면에서든 목표 목록에 체크 (한 번 체크되면 유지)
 local autoChecked = {}
-State.Changed:Connect(function()
+State.Changed.Event:Connect(function()
 	local c = Config.Craft
 	if not autoChecked.milk and State.item("milk") >= c.MilkNeeded then
 		autoChecked.milk = true
