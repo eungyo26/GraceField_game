@@ -95,6 +95,16 @@ local function npcSheets(key)
 	return t
 end
 Config.RemoveOld3DCharacters = true -- 맵에 있던 3D 사람 모델을 게임 시작 때 지움 (false면 그대로)
+-- 장면별 NPC 등장 (NpcSprites.lua). 없는 장면에서는 숨김.
+-- "home" = F2로 찍은 자리, "free" = 미니게임이 움직임, 그 밖 = 그 Points 이름 자리
+-- Points에 "Mama_S02" 처럼 <이름>_<장면> 마커를 찍으면 그 장면에선 거기 나옴 (표보다 우선)
+Config.NpcStaging = {
+	Mama = { S09 = "home", S10 = "free" }, -- S01은 목소리만 (사용자 요청: 시작할 때 안 보이게)
+	Norman = { S01 = "home", S04 = "free", S05 = "S05_Norman", S06 = "S08_Norman", S08 = "S08_Norman", S09 = "home", S11 = "home" },
+	Leo = { S04 = "free", S05 = "home" },
+	Rea = { S04 = "free", S05 = "home" },
+}
+
 Config.NpcSprites = {
 	Mama = { names = { "Mama", "마마", "Isabella", "이자벨라" }, size = Vector2.new(6.5, 6.5), fps = 9, sheets = npcSheets("mama") },
 	Leo = { names = { "Leo", "레오" }, size = Vector2.new(5, 5), fps = 10, sheets = npcSheets("leo") },

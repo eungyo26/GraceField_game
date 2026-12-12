@@ -61,7 +61,7 @@ function N.attach(model)
 		return
 	end
 	local card, img = makeCard(c)
-	active[model] = { cfg = c, card = card, img = img, last = nil, facing = "front", t = 0, bob = 0 }
+	active[model] = { key = key, cfg = c, card = card, img = img, last = nil, facing = "front", t = 0, bob = 0 }
 	model.AncestryChanged:Connect(function(_, parent)
 		if not parent and active[model] then
 			active[model].card:Destroy()
@@ -86,6 +86,58 @@ local function dirName(vec)
 	return rel.Z < 0 and "back" or "front"
 end
 
+-- 장면별 NPC 등장 (Config.NpcStaging). 배치한 NPC(GF/NPC 안)만 적용
+--  Points에 "<이름>_<장면>" (예: Mama_S02) 이 있으면 그 자리로 옮겨서 보임
+--  표의 값 "home" = 처음 찍은 자리, "free" = 그대로(미니게임이 움직임), 그 밖의 문자열 = 그 Points 자리
+--  표에 없는 장면 = 숨김. 표 자체가 없는 NPC = 항상 보임
+local State = nil
+local function stage(model, s)
+	local staging = Config.NpcStaging and Config.NpcStaging[s.key]
+	if not staging or not (model.Parent and model.Parent.Name == "NPC") then
+		return true
+	end
+	State = State or require(script.Parent.State)
+	local scene = State.scene
+	if s.home == nil then
+		s.home = model:GetPivot()
+	end
+	if scene == s.scene then
+		return s.shown
+	end
+	s.scene = scene
+	local World = require(script.Parent.World)
+	local where = scene and World.find("Points", s.key .. "_" .. scene)
+	local rule = scene and staging[scene]
+	local target = nil
+	if where then
+		target = where
+	elseif rule == "home" then
+		target = s.home
+	elseif type(rule) == "string" and rule ~= "free" then
+		target = World.find("Points", rule)
+	end
+	s.shown = (where ~= nil) or (rule ~= nil)
+	if typeof(target) == "CFrame" then
+		model:PivotTo(target)
+	elseif target then
+		-- 마커 바닥 위에 NPC 발이 오도록
+		local floorY = target.Position.Y - target.Size.Y / 2
+		local pivot = model:GetPivot()
+		local bb, size = model:GetBoundingBox()
+		local up = pivot.Position.Y - (bb.Position.Y - size.Y / 2)
+		model:PivotTo(CFrame.new(target.Position.X, floorY + up, target.Position.Z) * (pivot - pivot.Position))
+	end
+	s.last = nil
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.CanCollide = false -- NPC 몸통은 표시용 (숨겼을 때 투명 벽이 되지 않게)
+		elseif d:IsA("ProximityPrompt") then
+			d.Enabled = s.shown
+		end
+	end
+	return s.shown
+end
+
 local function step(dt)
 	local cam = workspace.CurrentCamera
 	for model, s in pairs(active) do
@@ -93,6 +145,11 @@ local function step(dt)
 			continue
 		end
 		hideBody(model)
+		local shown = stage(model, s)
+		s.card.SurfaceGui.Enabled = shown
+		if not shown then
+			continue
+		end
 		local cf, size = model:GetBoundingBox()
 		local pos = cf.Position
 		local feet = Vector3.new(pos.X, pos.Y - size.Y / 2, pos.Z)

@@ -53,6 +53,8 @@ local ITEMS = {
 	{ "Points", "S10_ToolCabinet", "point", "복도 끝 도구장" },
 	{ "MamaPath", "M+", "path", "마마 순찰 경로 점 추가 (순서대로)" },
 	{ "HideSpots", "H+", "hide", "숨는 곳 추가 (커튼·옷장 등)" },
+	{ "Points", "Mama_S02", "point", "식당에서 마마가 설 자리 (S02)" },
+	{ "Points", "Mama_S03", "point", "시험실 감독 마마 자리 (S03)" },
 	{ "NPC", "Norman", "npc", "노먼 (기존 모델 복제)" },
 	{ "NPC", "Mama", "npc", "마마 (기존 모델 복제)" },
 	{ "NPC", "Don", "npc", "돈 (기존 모델 복제)" },
