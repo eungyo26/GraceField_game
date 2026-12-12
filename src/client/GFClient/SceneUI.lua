@@ -222,6 +222,7 @@ function SceneUI.collectHud()
 	if not s then
 		s = FigmaScreen.new("s05_done", { name = "GF_FX_collect", displayOrder = 6, dim = false })
 		s:only({ { 1636, 196, 240, 135 } }):hideExamples("29개면")
+		s:clipArt(Config.UI.CollectClip or { 1636, 198, 240, 108 }) -- 예시 캡션·토스트가 같이 구워진 부분 잘라냄
 		cache.collect = s
 		local boxes = {}
 		for i, y in ipairs({ 232, 256, 280 }) do

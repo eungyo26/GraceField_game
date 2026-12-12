@@ -427,8 +427,10 @@ end
 
 function HUD.suppressObjective(on)
 	objSuppressed = on
+	popId += 1 -- 진행 중인 팝업 취소
 	if on then
 		objWrap.Visible = false
+		objWrap.GroupTransparency = 1
 	end
 	-- 알림(토스트)이 장면 패널 아래로 내려가게 자리 비워 둠
 	objGap.Size = UDim2.fromOffset(10, on and (Config.UI.SceneHudGap or 150) or 10)

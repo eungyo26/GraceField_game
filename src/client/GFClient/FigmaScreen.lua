@@ -327,12 +327,32 @@ FigmaScreen.ExampleReplace = {
 	["구조 횟수 예시"] = "오늘의 기록",
 	["성장 능력치·수치 기획 확정 전"] = "민첩성 성장",
 }
+-- 그림 조각을 rect 안쪽만 보이게 잘라냄 (예시 캡션·토스트까지 한 장에 구워진 조각 정리용)
+function FigmaScreen:clipArt(rect)
+	local sx, sy, w, h = rect[1], rect[2], rect[3], rect[4]
+	for i, im in ipairs(self.spec.images) do
+		local art = self.artLayer:FindFirstChild("Art" .. i)
+		local px, py, pw, ph = im[6], im[7], im[4], im[5]
+		local x0, y0 = math.max(sx, px), math.max(sy, py)
+		local x1, y1 = math.min(sx + w, px + pw), math.min(sy + h, py + ph)
+		if art and x1 > x0 and y1 > y0 and (x0 > px or y0 > py or x1 < px + pw or y1 < py + ph) then
+			art.ImageRectOffset = Vector2.new(im[2] + (x0 - px) + 1, im[3] + (y0 - py) + 1)
+			art.ImageRectSize = Vector2.new(x1 - x0 - 2, y1 - y0 - 2)
+			art.Position = UDim2.fromOffset(x0, y0)
+			art.Size = UDim2.fromOffset(x1 - x0 + 1, y1 - y0 + 1)
+		end
+	end
+	return self
+end
+
 function FigmaScreen:hideExamples(extra)
 	for i, t in ipairs(self.spec.texts) do
 		local s = t.t or ""
 		local rep = FigmaScreen.ExampleReplace[s]
 		if rep and not (extra and s:find(extra)) then
 			self.labels[i].Text = rep
+			self.labels[i].Visible = true
+			self:_setBase(self.labels[i], true)
 		elseif s:find("예시") or s:find("임시값") or s:find("참고용") or s:find("기획 확정") or (extra and s:find(extra)) then
 			self.labels[i].Visible = false
 			self:_setBase(self.labels[i], false)
