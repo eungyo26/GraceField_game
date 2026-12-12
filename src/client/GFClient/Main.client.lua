@@ -37,6 +37,12 @@ char:WaitForChild("HumanoidRootPart")
 
 Movement.start()
 Cam.start()
+local okNpc, errNpc = pcall(function()
+	require(GF.NpcSprites).start()
+end)
+if not okNpc then
+	warn("[GF] NPC 그림 시작 실패: " .. tostring(errNpc))
+end
 task.wait(1)
 
 -- 예전 프로토타입이 맵에 남긴 상호작용 버튼(ProximityPrompt)은 끈다. 우리 것은 이름이 GF_Prompt

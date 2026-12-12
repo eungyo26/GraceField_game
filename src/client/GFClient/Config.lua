@@ -82,6 +82,20 @@ Config.SpriteAnim = {
 } -- 걸을 때 위아래로 튀는 높이
 Config.SpriteOffsetY = -0.5 -- 발이 땅에 닿도록 위아래 위치 조정
 
+-- NPC 2D 캐릭터 (모델 이름이 names 중 하나면 자동으로 그림으로 바뀜)
+-- 시트: assets/characters/<key>_walk_<방향>.png (256px, 4열 2행 8프레임). ID 없으면 원래 모델 그대로
+local function npcSheets(key)
+	local t = {}
+	for _, d in ipairs({ "front", "back", "left", "right" }) do
+		t[d] = { image = asset("characters/" .. key .. "_walk_" .. d, ""), cols = 4, rows = 2, count = 8, cell = 256 }
+	end
+	return t
+end
+Config.NpcSprites = {
+	Mama = { names = { "Mama", "마마", "Isabella", "이자벨라" }, size = Vector2.new(6.5, 6.5), fps = 9, sheets = npcSheets("mama") },
+	Leo = { names = { "Leo", "레오" }, size = Vector2.new(5, 5), fps = 10, sheets = npcSheets("leo") },
+}
+
 -- 이동 (문서 S10-1, S10-2)
 Config.Move = {
 	Walk = 10, Run = 17, Crouch = 6, -- studs/s
