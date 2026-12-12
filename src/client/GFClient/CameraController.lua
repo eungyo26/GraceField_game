@@ -188,7 +188,8 @@ local function updateRoofs(r)
 			elseif indoors and dist < wallR and top > footY + 4 then
 				-- 실내: 캐릭터보다 카메라 쪽에 있는 벽·지붕 조각은 숨김 (단면 뷰)
 				local toPart = Vector3.new(dx, 0, dz)
-				if toPart:Dot(camDir) > 1.5 then
+				-- 파트 중심이 아니라 카메라 쪽 끝 기준 (문 옆 벽 조각만 덩그러니 남지 않게)
+				if toPart:Dot(camDir) + reach * (Config.Camera.WallEdgeFactor or 0.5) > 1.5 then
 					set[part] = 1
 				end
 			end
