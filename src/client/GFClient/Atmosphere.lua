@@ -64,6 +64,12 @@ function A.set(scene, seconds)
 		TweenService:Create(Lighting, t, { ColorShift_Top = p.ColorShift }):Play()
 	end
 	current = p
+	-- 맵에 원래 있던 밤 전용 색보정(차가운 톤)은 밤에만 켬 (낮의 따뜻한 톤과 섞이지 않게)
+	for _, e in ipairs(Lighting:GetChildren()) do
+		if e:IsA("ColorCorrectionEffect") and e ~= cc and string.find(e.Name, "Night") then
+			e.Enabled = presetName == "Night"
+		end
+	end
 	task.delay(seconds or 2, function()
 		if current == p then
 			apply(0.6)

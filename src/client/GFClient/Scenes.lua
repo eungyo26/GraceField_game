@@ -111,6 +111,13 @@ local function S01()
 	Movement.unlock()
 	noteRead = true
 	State.setFlag("S01_NOTE_READ")
+	-- 침실 문짝(맵 파트, 속성 GF_DoorPassable)을 열린 것처럼 숨기고 지나갈 수 있게
+	for _, d in ipairs(workspace:GetDescendants()) do
+		if d:IsA("BasePart") and d:GetAttribute("GF_DoorPassable") then
+			d.CanCollide = false
+			d.Transparency = 1
+		end
+	end
 	if door then
 		door.CanCollide = false
 	end
