@@ -40,7 +40,13 @@ def request(method, url, data=None, headers=None):
 
 
 def upload(p, key):
-    creator = {"groupId": os.environ["ROBLOX_GROUP_ID"]} if os.environ.get("ROBLOX_GROUP_ID") else {"userId": os.environ["ROBLOX_USER_ID"]}
+    import re
+
+    def num(v):  # 프로필 주소를 통째로 넣어도 숫자만 뽑아 씀
+        m = re.search(r"\d{3,}", v or "")
+        return m.group(0) if m else v
+
+    creator = {"groupId": num(os.environ["ROBLOX_GROUP_ID"])} if os.environ.get("ROBLOX_GROUP_ID") else {"userId": num(os.environ["ROBLOX_USER_ID"])}
     meta = {
         "assetType": "Image",
         "displayName": key.replace("/", "_")[:50],
