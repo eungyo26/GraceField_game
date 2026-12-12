@@ -78,21 +78,46 @@ local function stripGoal(t)
 	return (tostring(t or ""):gsub("^%[목표%]%s*", ""))
 end
 
+-- 지금 퀘스트 상태 (정보창이 읽어 감)
+UI.quest = { title = "", steps = {} }
+
 -- UI.setQuest("[목표] 노트 확인하기", { {id="note", text="노트 확인하기"}, ... })
 function UI.setQuest(title, objectives)
+	UI.quest.title = stripGoal(title)
+	UI.quest.steps = {}
+	for i, o in ipairs(objectives or {}) do
+		UI.quest.steps[i] = { id = o.id or i, text = o.text, done = o.done == true }
+	end
 	HUD.setObjective(stripGoal(title), objectives)
 end
 
 -- 목록은 그대로 두고 제목(현재 목표)만 바꾸기
 function UI.setQuestTitle(title)
+	UI.quest.title = stripGoal(title)
 	HUD.setTitle(stripGoal(title))
 end
 
+local function stepOf(id)
+	for _, st in ipairs(UI.quest.steps) do
+		if st.id == id then
+			return st
+		end
+	end
+end
+
 function UI.check(id, done)
+	local st = stepOf(id)
+	if st then
+		st.done = done ~= false
+	end
 	HUD.check(id, done)
 end
 
 function UI.setObjectiveText(id, label)
+	local st = stepOf(id)
+	if st then
+		st.text = label
+	end
 	HUD.setStepText(id, label)
 end
 

@@ -535,7 +535,7 @@ local closeBtn = new("TextButton", { -- 닫기(X)는 배경 그림에 있음, �
 	Size = UDim2.fromOffset(44, 44),
 	ZIndex = 5,
 }, canvas)
-for i, name in ipairs({ "지도", "정보" }) do -- 상단 탭: 아직 화면 없음
+for i, name in ipairs({ "지도", "정보" }) do -- 상단 탭 → 기록장(Book.lua)의 지도·정보 화면
 	local b = new("TextButton", {
 		Name = "TopTab_" .. name,
 		BackgroundTransparency = 1,
@@ -545,12 +545,14 @@ for i, name in ipairs({ "지도", "정보" }) do -- 상단 탭: 아직 화면 �
 		ZIndex = 5,
 	}, canvas)
 	b.Activated:Connect(function()
-		HUD.toast("denied", name .. " 화면은 준비 중이에요", 2)
+		Inventory.close()
+		require(script.Parent.Book).open(name)
 	end)
 end
 
 local isOpen = false
 local stateConn
+local popEsc
 function Inventory.isOpen()
 	return isOpen
 end
@@ -561,6 +563,10 @@ function Inventory.close()
 	isOpen = false
 	gui.Enabled = false
 	hidePopup()
+	if popEsc then
+		popEsc()
+		popEsc = nil
+	end
 	if stateConn then
 		stateConn:Disconnect()
 		stateConn = nil
@@ -577,6 +583,7 @@ function Inventory.open()
 	end
 	isOpen = true
 	Movement.lock()
+	popEsc = require(script.Parent.EscStack).push(Inventory.close)
 	relayout()
 	refresh()
 	gui.Enabled = true
@@ -592,9 +599,7 @@ end
 closeBtn.Activated:Connect(Inventory.close)
 
 UserInputService.InputBegan:Connect(function(input, processed)
-	if input.KeyCode == Enum.KeyCode.Escape and isOpen then
-		Inventory.close()
-	elseif input.KeyCode == Enum.KeyCode.I and not processed then
+	if input.KeyCode == Enum.KeyCode.I and not processed then
 		Inventory.toggle()
 	end
 end)

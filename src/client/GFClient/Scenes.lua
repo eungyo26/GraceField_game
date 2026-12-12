@@ -15,6 +15,9 @@ local Stealth = require(script.Parent.Stealth)
 local D = require(script.Parent.Dialogue)
 local Atmos = require(script.Parent.Atmosphere)
 local Sound = require(script.Parent.Sound)
+local SceneUI = require(script.Parent.SceneUI)
+local TripTimer = require(script.Parent.TripTimer)
+require(script.Parent.Pause) -- Esc 일시정지 메뉴
 
 local Scenes = {}
 
@@ -30,49 +33,37 @@ local function goal(text)
 end
 
 local function clock(scene)
+	State.scene = scene
 	UI.hud.setScene(scene)
 	Atmos.set(scene, 2)
 	Sound.bgm((Config.AtmosphereByScene or {})[scene])
 end
 
-local function openNoteAndWait()
-	Movement.lock()
-	if not UI.isNoteOpen() then
-		UI.toggleNote()
-	end
-	while UI.isNoteOpen() do
-		task.wait(0.1)
-	end
-	Movement.unlock()
-end
-
--- 10분 왕복 타이머 (S06 출발 ~ S08 노먼에게 복귀)
-local timer = { running = false, start = 0, elapsed = 0 }
-local function startTimer()
-	timer.running = true
-	timer.start = os.clock()
-	local warned, over = false, false
+-- 10분 왕복 타이머 (S06 출발 ~ S08 노먼에게 복귀) → 피그마 상단 타이머 HUD (TripTimer.lua)
+local timerWatch = 0
+local function startTimer(offset)
+	TripTimer.start(offset)
+	timerWatch += 1
+	local my = timerWatch
 	task.spawn(function()
-		while timer.running do
-			local left = Config.LibraryTimeLimit - (os.clock() - timer.start)
-			UI.setTimer(left, "복귀까지 ")
+		local warned, over = false, false
+		while my == timerWatch and TripTimer.state.running do
+			local left = Config.LibraryTimeLimit - TripTimer.elapsed()
 			if left <= 60 and not warned then
 				warned = true
-				UI.toast("엠마(속마음) '이런, 벌써 시간이 이렇게 됐어?'", 3)
+				UI.hud.toast("denied", "엠마(속마음) '이런, 벌써 시간이 이렇게 됐어?'", 3)
 			end
 			if left <= 0 and not over then
 				over = true
-				UI.toast("엠마(속마음) '너무 오래 걸렸어…….'", 3)
+				UI.hud.toast("denied", "엠마(속마음) '너무 오래 걸렸어…….'", 3)
 			end
-			task.wait(0.2)
+			task.wait(0.5)
 		end
-		UI.setTimer(nil)
 	end)
 end
 local function stopTimer()
-	timer.running = false
-	timer.elapsed = os.clock() - timer.start
-	return timer.elapsed
+	timerWatch += 1
+	return TripTimer.stop()
 end
 
 ---------------------------------------------------------------- S01
@@ -109,7 +100,9 @@ local function S01()
 
 	I.waitFor("S01_Note", "노트 보기", { objectText = "엠마의 노트" })
 	State.addNote("DAYX1", "EMMA'S NOTE — DAY X-1", D.NOTE_DAYX1)
-	openNoteAndWait()
+	Movement.lock()
+	SceneUI.morningNote() -- 피그마 S01-01 아침 노트
+	Movement.unlock()
 	noteRead = true
 	State.setFlag("S01_NOTE_READ")
 	if door then
@@ -128,16 +121,13 @@ local function S02()
 	Movement.lock()
 	Cam.front("Cam_S02")
 	UI.play(D.S02_Start)
+	local before = State.item("milk")
 	local win = MG.meal()
-	if win then
-		State.addItem("milk", 2)
-		State.addItem("straw", 2)
-		UI.play(D.S02_Win)
-	else
-		State.addItem("milk", 1)
-		State.addItem("straw", 1)
-		UI.play(D.S02_Lose)
-	end
+	local sets = win and 2 or 1
+	State.addItem("milk", sets)
+	State.addItem("straw", sets)
+	SceneUI.mealResult(win, before, State.item("milk"))
+	UI.play(win and D.S02_Win or D.S02_Lose)
 	State.setResult("meal", win)
 	if State.item("milk") >= 30 then
 		UI.check("milk", true)
@@ -156,7 +146,8 @@ local function S03()
 	I.waitFor("S03_Seat", "앉기")
 	Movement.lock()
 	Cam.front("Cam_S03")
-	local score = MG.exam()
+	local intBefore = State.stats.intellect
+	local score, detail = MG.exam()
 	State.setResult("exam", score)
 	if Config.ExamSetsIntellect then
 		State.setStat("intellect", score)
@@ -171,7 +162,10 @@ local function S03()
 		State.activity("S03_EXAM", "EXAM_LOW")
 		UI.play(D.S03_Low)
 	end
-	UI.toast(("시험 점수 %d점"):format(score), 3)
+	SceneUI.examResult({
+		score = score, correct = detail.correct, total = detail.total, unanswered = detail.unanswered,
+		submitted = detail.submitted, intBefore = intBefore, intAfter = State.stats.intellect,
+	})
 	UI.check("exam", true)
 	Cam.clear()
 	Movement.unlock()
@@ -185,7 +179,7 @@ local function S04()
 	clock("S04")
 	talk(D.S04_Start)
 	Movement.lock()
-	local choice = UI.choose(D.S04_Options, "노먼", "어떻게 할래?")
+	local choice = SceneUI.tagChoice() -- 피그마 S04-01 참여 선택 (1~4)
 	UI.play(D.S04_Choice[choice])
 	Movement.unlock()
 
@@ -193,6 +187,7 @@ local function S04()
 		State.setResult("tag", "미참여")
 	else
 		goal("술래를 피해 도망치기 (Shift 달리기, Ctrl 웅크리기)")
+		State.setResult("tagChoice", choice)
 		local result = MG.tag(choice, World.point("S04_Gather"))
 		if result == "rest" then
 			State.activity("S04_TAG", "TAG_REST")
@@ -205,6 +200,9 @@ local function S04()
 			State.setResult("tag", "완주")
 		end
 		UI.check("train", true)
+		Movement.lock()
+		SceneUI.tagResult(choice, result)
+		Movement.unlock()
 		talk(D.S04_End)
 	end
 end
@@ -224,6 +222,8 @@ local function S05()
 	pending["S05_Scissors"] = "가위 챙기기"
 
 	local firstBranch = true
+	local collect = SceneUI.collectHud() -- 피그마 S05 수집 진행 HUD
+	collect.show()
 	while next(pending) do
 		local list = {}
 		for id, text in pairs(pending) do
@@ -252,7 +252,9 @@ local function S05()
 			UI.hud.toast("item", "가위 +1", 2.5)
 			UI.toast("빌려 온 가위를 챙겼다.", 2)
 		end
+		collect.update()
 	end
+	collect.hide()
 
 	goal("노먼에게 돌아가기")
 	I.waitFor("S05_Norman", "말 걸기", { objectText = "노먼" })
@@ -263,8 +265,14 @@ local function S05()
 	Movement.lock()
 	Cam.front("Cam_S05")
 	while not MG.craft() do
-		task.wait(0.2)
+		-- 닫기(Esc): 재료는 그대로, 작업대에서 다시 열기
+		Cam.clear()
+		Movement.unlock()
+		I.waitFor("S05_Workbench", "만들기")
+		Movement.lock()
+		Cam.front("Cam_S05")
 	end
+	SceneUI.boatDone() -- 피그마 S05-02 완성 카드
 	Cam.clear()
 	UI.play(D.S05_Crafted)
 	Movement.unlock()
@@ -344,6 +352,10 @@ local function S08()
 	local late = elapsed > Config.LibraryTimeLimit
 	State.setFlag("LATE", late)
 	State.setResult("returnTime", late and "지연" or "정시")
+	Movement.lock()
+	SceneUI.judge(late, elapsed) -- 피그마 S08-01/02 복귀 판정
+	Movement.unlock()
+	TripTimer.hide()
 	if late then
 		talk(D.S08_Late)
 		State.applyOnce("S08_LATE", { suspicion = Config.LateSuspicion })
@@ -370,7 +382,8 @@ local function S09()
 	UI.play(State.flag("LATE") and D.S09_Late or D.S09_OnTime)
 	UI.fade(true, 1.2)
 	clock("S10")
-	UI.fade(false, 1.2)
+	UI.fade(false, 0.6)
+	SceneUI.lightsOut() -- 피그마 S09-01 소등 화면 (E로 가위 챙기기)
 	UI.play(D.S09_LightsOut)
 	Movement.unlock()
 	goal("마마에게 들키지 않고 가위를 원래 위치에 돌려놓기")
@@ -384,32 +397,24 @@ local function S10()
 	local res
 	while true do
 		res = Stealth.run()
-		if not res.caught then
-			break
+		if not res.caught or res.returned then
+			break -- 들키지 않았거나, 반납을 마친 뒤 들킴 (두 결과 모두 기록)
 		end
-		-- 발각: 다시 시도하거나 그대로 진행 (문서: 게임오버 후 S10 처음부터)
+		-- 반납 전에 발각: 현장 게임오버 → S10 시작 지점에서 다시 (피그마 S10-02)
 		Sound.play("Caught")
-		UI.fade(true, 0.8, "마마에게 들켰다…")
-		local pick = UI.choose({ "다시 시도 (밤 처음부터)", "그대로 진행" }, nil, "어떻게 할까?")
-		if pick == 2 then
-			UI.fade(false, 0.5)
-			break
-		end
-		if not res.returned then
-			-- 가위를 못 돌려놨으면 그대로 다시
-		else
-			State.addItem("scissors", 1) -- 반납 전 상태로 되돌림
-			UI.check("scissors", false)
-		end
+		Movement.lock()
+		SceneUI.gameOver()
 		local r = World.root()
 		if r and startPos then
 			r.CFrame = startPos
 		end
-		UI.fade(false, 0.8)
+		Movement.unlock()
 	end
 	State.setResult("scissorsReturned", res.returned)
 	State.setResult("caught", res.caught)
 	if res.caught then
+		Sound.play("Caught")
+		SceneUI.spotted(3) -- 피그마 S10-01B 발각 알림
 		talk(D.S10_Caught)
 		State.applyOnce("S10_CAUGHT", { suspicion = Config.Stealth.CaughtSuspicion })
 		UI.fade(true, 1)
@@ -453,11 +458,16 @@ local function S11()
 	goal("노트 확인하기")
 	I.waitFor("S01_Note", "노트 보기", { objectText = "엠마의 노트" })
 	State.addNote("DAYX", "EMMA'S NOTE — DAY X · 오늘의 기록", resultNote())
-	openNoteAndWait()
+	Movement.lock()
+	SceneUI.dayResult() -- 피그마 S11-01 하루 결과 노트
+	Movement.unlock()
 	goal("잠들기")
 	I.waitFor("S11_Bed", "잠들기")
 	Movement.lock()
 	UI.setQuestTitle("")
+	UI.fade(true, 1.5)
+	UI.fade(false, 0.5)
+	SceneUI.dayEnd() -- 피그마 S11-02 하루 종료
 	UI.fade(true, 3, "GRACE FIELD\n준비의 하루\nDAY X — END")
 end
 

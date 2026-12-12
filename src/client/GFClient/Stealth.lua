@@ -105,6 +105,8 @@ function S.run()
 	mama:PivotTo(CFrame.new(path[1] + Vector3.new(0, hipY, 0)))
 
 	local result = { returned = false, caught = false }
+	local hud = require(script.Parent.SceneUI).stealthHud() -- 피그마 S10-01 야간 HUD
+	hud.show()
 	local risk = 0
 	local stage = 0 -- 0 순찰, 1 경계, 2 수색, 3 발각 직전
 	local target = 2
@@ -118,6 +120,7 @@ function S.run()
 			return
 		end
 		result.returned = true
+		hud.action(false)
 		Sound.play("Success")
 		State.addItem("scissors", -1)
 		prompt:Destroy()
@@ -126,9 +129,11 @@ function S.run()
 	end)
 	prompt.PromptButtonHoldBegan:Connect(function()
 		Movement.lock()
+		hud.action(true, cfg.ReturnHold)
 	end)
 	prompt.PromptButtonHoldEnded:Connect(function()
 		Movement.unlock()
+		hud.action(false)
 	end)
 
 	local coneFolder, updateCone = makeCone()
@@ -220,7 +225,10 @@ function S.run()
 			pauseUntil = os.clock() + 2
 		end
 		stage = newStage
-		UI.setBar("발각 위험도", risk, 100, true, Color3.fromRGB(220, 80, 70))
+		hud.stage(stage)
+		local radius = Movement.noiseRadius()
+		local level = radius <= 0 and 0 or radius <= 4 and 1 or radius <= 12 and 3 or 5
+		hud.move(hidden and "Hidden" or Movement.mode, level)
 
 		-- 발각
 		if risk >= 100 then
@@ -242,7 +250,7 @@ function S.run()
 	end
 	coneFolder:Destroy()
 	Movement.showStamina = false
-	UI.setBar("발각 위험도", 0, 100, false)
+	hud.hide()
 	return result
 end
 

@@ -1,5 +1,6 @@
 -- Minigames : 식사 경쟁(S02), 시험(S03), 술래잡기(S04), 보트 제작(S05),
 --             보트 이동(S06·S08), 책장 추리(S07), 모스부호(S07)
+-- 화면은 피그마 디자인 (FigmaScreen + FigmaSpecs/s0x_*.lua)
 
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -9,39 +10,65 @@ local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
 local World = require(script.Parent.World)
 local Movement = require(script.Parent.Movement)
+local FigmaScreen = require(script.Parent.FigmaScreen)
+local SceneUI = require(script.Parent.SceneUI)
+local EscStack = require(script.Parent.EscStack)
 
 local MG = {}
-local DARK = Color3.fromRGB(50, 40, 30)
+local GREEN, ORANGE, RED = Color3.fromHex("6F9A7A"), Color3.fromHex("E8913F"), Color3.fromHex("D9573F")
+local mmss = SceneUI.mmss
+
+local function toast(kind, msg, t)
+	UI.hud.toast(kind, msg, t or 2.5)
+end
+
+-- 피그마 화면 하나를 새로 만듦 (미니게임마다 처음 상태로)
+local function fresh(key, opts)
+	local s = FigmaScreen.new(key, opts)
+	s:hideExamples()
+	return s
+end
 
 ---------------------------------------------------------------- S02 아침 식사 (연타 경쟁)
 -- 반환: true(엠마가 먼저 끝냄) / false
 function MG.meal()
 	local cfg = Config.Meal
-	local f, body = UI.modal("아침 식사 — Space를 연타해서 먼저 다 먹기!", UDim2.fromOffset(700, 420))
+	local s = fresh("s02_meal", { displayOrder = 7, dim = false })
+	local banner = s:group({ 760, 55, 400, 100 })
+	local tracks = s:rectsNamed("Track")
 	local rows = {}
 	local names = { { "엠마", 0 } }
 	for _, n in ipairs(cfg.NpcPerSec) do
 		table.insert(names, { n[1], n[2] })
 	end
-	for i, n in ipairs(names) do
-		local y = (i - 1) * 56
-		UI.text(body, { Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(100, 40), Text = n[1], TextColor3 = DARK, ZIndex = 32 })
-		local bar = UI.new("Frame", { Position = UDim2.fromOffset(110, y + 8), Size = UDim2.new(1, -110, 0, 24), BackgroundColor3 = Color3.fromRGB(210, 200, 180), ZIndex = 32 }, body)
-		local fill = UI.new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = i == 1 and Color3.fromRGB(230, 130, 50) or Color3.fromRGB(130, 130, 130), ZIndex = 33 }, bar)
-		rows[i] = { fill = fill, value = 0, rate = n[2] }
+	for i = 1, 4 do
+		local n = names[i]
+		local tr = tracks[i]
+		if n and tr then
+			s:setText("Name", n[1], i)
+			rows[i] = { fill = s:fill(tr, i == 1 and ORANGE or Color3.fromHex("C9BFAE"), nil, 8), value = 0, rate = n[2], name = n[1] }
+		else
+			-- 줄이 남으면 숨김
+			s:setText("Name", "", i)
+			s:setText("Value", "", i)
+		end
 	end
-	local timeLabel = UI.text(body, { Position = UDim2.new(0, 0, 1, -100), Size = UDim2.fromOffset(300, 30), TextColor3 = DARK, ZIndex = 32 })
-	local btn = UI.button(body, "먹기! (Space)", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromOffset(240, 54), ZIndex = 33 })
+	s:setText("00:20", mmss(cfg.Duration))
+	s:show(0.2)
+	task.delay(2.5, function()
+		banner.set(false)
+	end)
 
 	local function press()
 		rows[1].value += 1
 	end
-	btn.MouseButton1Click:Connect(press)
+	s:button("EatButton · 식사하기 (ImageButton)", press)
 	local conn = UserInputService.InputBegan:Connect(function(input)
 		if input.KeyCode == Enum.KeyCode.Space then
 			press()
 		end
 	end)
+	local pop = EscStack.push(function() end)
 
 	local t = cfg.Duration
 	local result = nil
@@ -51,115 +78,173 @@ function MG.meal()
 		for i = 2, #rows do
 			rows[i].value += rows[i].rate * dt * (0.8 + math.random() * 0.4)
 		end
-		for _, r in ipairs(rows) do
-			r.fill.Size = UDim2.fromScale(math.clamp(r.value / cfg.Goal, 0, 1), 1)
+		local lead, leadV = 1, -1
+		for i, r in ipairs(rows) do
+			local p = math.clamp(r.value / cfg.Goal, 0, 1)
+			r.fill.set(p)
+			s:setText("Value", ("%d%%"):format(math.floor(p * 100)), i)
+			if r.value > leadV then
+				lead, leadV = i, r.value
+			end
 		end
-		timeLabel.Text = ("남은 시간 %.1f초"):format(math.max(0, t))
+		s:setText("엠마가 선두예요!", lead == 1 and "엠마가 선두예요!" or (rows[lead].name .. "가 앞서고 있어요"))
+		s:setText("00:20", mmss(math.ceil(math.max(0, t))))
+		local npcDone = false
+		for i = 2, #rows do
+			if rows[i].value >= cfg.Goal then
+				npcDone = true
+			end
+		end
 		if rows[1].value >= cfg.Goal then
-			result = true
-			for i = 2, #rows do
-				if rows[i].value >= cfg.Goal then
-					result = false -- 동률은 실패
-				end
-			end
-		else
-			for i = 2, #rows do
-				if rows[i].value >= cfg.Goal then
-					result = false
-				end
-			end
-		end
-		if t <= 0 and result == nil then
+			result = not npcDone -- 동률은 실패
+		elseif npcDone or t <= 0 then
 			result = false
 		end
 	end
 	conn:Disconnect()
-	task.wait(0.5)
-	f:Destroy()
+	pop()
+	task.wait(0.6)
+	s:destroy()
 	return result
 end
 
 ---------------------------------------------------------------- S03 정기 시험
--- 반환: 점수(0~100)
+-- 반환: 점수(0~100), { correct, total, unanswered, submitted }
 function MG.exam()
 	local cfg = Config.Exam
 	local qs = cfg.Questions
 	local answers = {}
 	local idx = 1
-	local f, body = UI.modal("정기 시험", UDim2.fromOffset(860, 560))
-	local header = UI.text(body, { Size = UDim2.new(1, 0, 0, 30), TextColor3 = DARK, ZIndex = 32 })
-	local qLabel = UI.text(body, { Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 0, 70), TextSize = 24, TextColor3 = DARK, ZIndex = 32 })
-	local optBtns = {}
+	local s = fresh("s03_exam", { displayOrder = 7 })
+	local banner = s:group({ 60, 140, 175, 105 })
+	local L = s.labels
+	local NUM, ANS, DOT, TAG = { 8, 10, 13, 15 }, { 9, 11, 14, 16 }, 17, L[12]
+	local numColor = L[8].TextColor3
+	-- 보기 칸·번호 동그라미·문항 점을 다시 그림 (그림 속 '2번 선택' 예시 상태를 덮음)
+	local optRects, optCover, optCircle = {}, {}, {}
 	for i = 1, 4 do
-		optBtns[i] = UI.button(body, "", { Position = UDim2.fromOffset(0, 110 + (i - 1) * 58), Size = UDim2.new(1, 0, 0, 50), ZIndex = 33 })
+		local r = s:rect("AnswerOption · " .. i)
+		optRects[i] = r
+		optCover[i] = s:cover(r, "FFFDF5", 12, "E4D8C0")
+		local nl = L[NUM[i]]
+		local cx = nl.Position.X.Offset + nl.Size.X.Offset / 2
+		local cy = r[2] + r[4] / 2
+		optCircle[i] = s:circle(cx, cy, 40, "FFFFFF", "D9C7A3")
+		nl.Position = UDim2.fromOffset(cx - 20, cy - 20)
+		nl.Size = UDim2.fromOffset(40, 40)
+		nl.TextXAlignment = Enum.TextXAlignment.Center
+		nl.TextYAlignment = Enum.TextYAlignment.Center
 	end
-	local prev = UI.button(body, "◀ 이전", { Position = UDim2.new(0, 0, 1, -50), ZIndex = 33 })
-	local nextB = UI.button(body, "다음 ▶", { Position = UDim2.new(0, 170, 1, -50), ZIndex = 33 })
-	local submit = UI.button(body, "제출", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 1, -50), ZIndex = 33, BackgroundColor3 = Color3.fromRGB(200, 90, 60), TextColor3 = Color3.new(1, 1, 1) })
+	local dots = {}
+	for i = 1, 10 do
+		local dl = L[DOT + i - 1]
+		local cx = dl.Position.X.Offset + dl.Size.X.Offset / 2
+		local cy = dl.Position.Y.Offset + dl.Size.Y.Offset / 2
+		dots[i] = s:circle(cx, cy, 32, "FFFFFF", "E4D8C0")
+		dl.Position = UDim2.fromOffset(cx - 16, cy - 16)
+		dl.Size = UDim2.fromOffset(32, 32)
+		dl.TextXAlignment = Enum.TextXAlignment.Center
+		dl.TextYAlignment = Enum.TextYAlignment.Center
+		dl.Visible = i <= #qs
+		dots[i].Visible = i <= #qs
+		if i <= #qs then
+			local b = s:button({ cx - 16, cy - 16, 32, 32 }, function()
+				idx = i
+			end)
+		end
+	end
 
 	local function render()
 		local q = qs[idx]
 		local answered = 0
-		for k in pairs(answers) do
+		for _ in pairs(answers) do
 			answered += 1
 		end
-		qLabel.Text = ("%d. %s"):format(idx, q.q)
+		s:setText("문제 3 / 10", ("문제 %d / %d"):format(idx, #qs))
+		s:setText("다음 중 가장 큰 수는 무엇일까요?", q.q)
 		for i = 1, 4 do
-			optBtns[i].Text = q.a[i] or ""
-			optBtns[i].Visible = q.a[i] ~= nil
-			optBtns[i].BackgroundColor3 = answers[idx] == i and Color3.fromRGB(230, 130, 50) or Color3.fromRGB(214, 178, 110)
+			local has = q.a[i] ~= nil
+			local sel = answers[idx] == i
+			L[ANS[i]].Text = q.a[i] or ""
+			L[ANS[i]].Visible = has
+			L[NUM[i]].Visible = has
+			optCover[i].Visible = has
+			optCircle[i].Visible = has
+			optCover[i].BackgroundColor3 = Color3.fromHex(sel and "FDEBD6" or "FFFDF5")
+			optCover[i].UIStroke.Color = Color3.fromHex(sel and "E8913F" or "E4D8C0")
+			optCircle[i].BackgroundColor3 = sel and ORANGE or Color3.new(1, 1, 1)
+			L[NUM[i]].TextColor3 = sel and Color3.new(1, 1, 1) or numColor
+			if sel then
+				TAG.Visible = true
+				TAG.Position = UDim2.fromOffset(TAG.Position.X.Offset, optRects[i][2] + (optRects[i][4] - TAG.Size.Y.Offset) / 2)
+			end
 		end
-		header.Text = ("문항 %d / %d   (답한 문항 %d)"):format(idx, #qs, answered)
+		if not answers[idx] then
+			TAG.Visible = false
+		end
+		for i = 1, #qs do
+			if i > 10 then
+				break
+			end
+			local col = i == idx and ORANGE or answers[i] and GREEN or Color3.new(1, 1, 1)
+			dots[i].BackgroundColor3 = col
+			L[DOT + i - 1].TextColor3 = (i == idx or answers[i]) and Color3.new(1, 1, 1) or numColor
+		end
 	end
 	for i = 1, 4 do
-		optBtns[i].MouseButton1Click:Connect(function()
-			answers[idx] = i
-			render()
+		s:button(optRects[i], function()
+			if qs[idx].a[i] then
+				answers[idx] = i
+				render()
+			end
 		end)
 	end
-	prev.MouseButton1Click:Connect(function()
-		idx = math.max(1, idx - 1)
-		render()
-	end)
-	nextB.MouseButton1Click:Connect(function()
-		idx = math.min(#qs, idx + 1)
-		render()
-	end)
 	local done = false
-	submit.MouseButton1Click:Connect(function()
+	s:button("Btn · 제출하기", function()
 		done = true
 	end)
-	-- 키보드: 1~4 답 고르기, ←/→ 문항 이동
 	local keyConn = UserInputService.InputBegan:Connect(function(input)
 		local n = input.KeyCode.Value - Enum.KeyCode.One.Value + 1
 		if n >= 1 and n <= 4 and qs[idx].a[n] then
 			answers[idx] = n
-			render()
 		elseif input.KeyCode == Enum.KeyCode.Right or input.KeyCode == Enum.KeyCode.D then
 			idx = math.min(#qs, idx + 1)
-			render()
 		elseif input.KeyCode == Enum.KeyCode.Left or input.KeyCode == Enum.KeyCode.A then
 			idx = math.max(1, idx - 1)
-			render()
+		elseif input.KeyCode == Enum.KeyCode.Return or input.KeyCode == Enum.KeyCode.KeypadEnter then
+			done = true
 		end
+		render()
 	end)
+	local pop = EscStack.push(function() end)
 	render()
+	s:show(0.25)
+	task.delay(2.5, function()
+		banner.set(false)
+	end)
 
 	local t = cfg.TimeLimit
+	local lastIdx = idx
 	while not done and t > 0 do
 		t -= RunService.Heartbeat:Wait()
-		UI.setTimer(t, "시험 ")
+		s:setText("00:20", mmss(math.ceil(t)))
+		if idx ~= lastIdx then
+			lastIdx = idx
+			render()
+		end
 	end
-	UI.setTimer(nil)
 	keyConn:Disconnect()
-	local correct = 0
+	pop()
+	local correct, unanswered = 0, 0
 	for i, q in ipairs(qs) do
-		if answers[i] == q.correct then
+		if answers[i] == nil then
+			unanswered += 1
+		elseif answers[i] == q.correct then
 			correct += 1 -- 미응답은 오답
 		end
 	end
-	f:Destroy()
-	return math.floor(correct / #qs * 100 + 0.5)
+	s:destroy()
+	return math.floor(correct / #qs * 100 + 0.5), { correct = correct, total = #qs, unanswered = unanswered, submitted = done }
 end
 
 ---------------------------------------------------------------- S04 술래잡기
@@ -171,19 +256,33 @@ function MG.tag(choice, gatherPoint)
 	local origin = World.position(gatherPoint)
 	chaser:PivotTo(CFrame.new(origin + Vector3.new(0, 2.5, 0)))
 
+	-- 피그마 S04-02: 라운드 타이머 + 준비 카운트
+	local s = fresh("s04_hud", { displayOrder = 6, dim = false })
+	s:only({ { 830, 52, 260, 95 }, { 1105, 55, 240, 62 } })
+	local inset = s:group({ 1105, 55, 240, 62 })
+	local bar = s:fill({ 846, 128, 228, 8 }, ORANGE, nil, 4)
+	local labels = { "2인", "3~4인", "5~7인" }
+	s:setText("3~4인 · 50초 라운드", ("%s · %d초 라운드"):format(labels[choice], roundTime))
+	s:setText("00:32", mmss(roundTime))
+	bar.set(1)
+	s:show()
+
 	Movement.showStamina = true
+	inset.set(true)
 	for i = cfg.CountDown, 1, -1 do
-		UI.toast(("술래가 숫자를 세는 중… %d"):format(i), 1)
+		s:setText("3", tostring(i))
+		s:setText("3 · 2 · 1 준비", i > 3 and "술래가 숫자를 세는 중" or "3 · 2 · 1 준비")
 		task.wait(1)
 	end
-	UI.toast("여덟, 아홉, 열! 간다!", 1.5)
+	inset.set(false)
+	toast("objective", "여덟, 아홉, 열! 간다!", 1.5)
 
 	-- 벤치 휴식 (선택)
 	local rested = false
 	local bench = World.point("S04_Bench")
 	local benchPrompt
 	if bench then
-		benchPrompt = require(script.Parent.Interaction).prompt(bench, "쉬기")
+		benchPrompt = require(script.Parent.Interaction).prompt(bench, "벤치에서 휴식")
 		benchPrompt.Triggered:Connect(function()
 			rested = true
 		end)
@@ -195,7 +294,9 @@ function MG.tag(choice, gatherPoint)
 	while t > 0 do
 		local dt = RunService.Heartbeat:Wait()
 		t -= dt
-		UI.setTimer(t, "술래잡기 ")
+		s:setText("00:32", mmss(math.ceil(t)))
+		bar.set(t / roundTime)
+		bar.bar.BackgroundColor3 = t <= 10 and RED or ORANGE
 		if rested then
 			result = "rest"
 			break
@@ -233,31 +334,136 @@ function MG.tag(choice, gatherPoint)
 	if benchPrompt then
 		benchPrompt:Destroy()
 	end
-	UI.setTimer(nil)
+	s:destroy()
 	Movement.showStamina = false
 	return result
 end
 
----------------------------------------------------------------- S05 보트 제작
+---------------------------------------------------------------- S05 보트 제작 (재료를 설계도 칸으로 끌어다 놓기)
+-- 반환: true(완성) / false(닫기 · 재료 유지)
+local MATS = {
+	{ key = "milk", name = "우유팩", icon = "item_milk", slot = "Slot · 우유팩", row = { 58, 220, 240, 70 }, need = function() return Config.Craft.MilkNeeded end },
+	{ key = "straw", name = "빨대", icon = "item_straw", slot = "Slot · 빨대 (놓기 대기)", row = { 58, 310, 240, 70 }, need = function() return Config.Craft.MilkNeeded end },
+	{ key = "branch", name = "나뭇가지", icon = "item_twigs", slot = "Slot · 나뭇가지", row = { 58, 400, 240, 70 }, need = function() return Config.Craft.BranchNeeded end },
+}
 function MG.craft()
-	local cfg = Config.Craft
-	local f, body = UI.modal("보트 만들기", UDim2.fromOffset(600, 380))
-	local lines = {
-		("우유팩  %d / %d"):format(State.item("milk"), cfg.MilkNeeded),
-		("빨대  %d / %d"):format(State.item("straw"), cfg.MilkNeeded),
-		("나뭇가지  %d / %d"):format(State.item("branch"), cfg.BranchNeeded),
-		("가위  %s"):format(State.item("scissors") > 0 and "있음" or "없음"),
-	}
-	UI.text(body, { Size = UDim2.new(1, 0, 0, 200), Text = table.concat(lines, "\n"), TextSize = 24, TextColor3 = DARK, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 32 })
-	local ok = State.item("milk") >= cfg.MilkNeeded and State.item("branch") >= cfg.BranchNeeded and State.item("scissors") > 0
-	local b = UI.button(body, ok and "만들기" or "재료 부족", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), ZIndex = 33 })
-	local closed = Instance.new("BindableEvent")
-	b.MouseButton1Click:Connect(function()
-		closed:Fire(ok)
+	local s = fresh("s05_craft", { displayOrder = 7 })
+	local placed = {}
+	local slotCover, slotIcon = {}, {}
+	for i, m in ipairs(MATS) do
+		local r = s:rect(m.slot)
+		m.rect = r
+		slotCover[i] = s:cover(r, "FFF8E9", 14, "D9C7A3")
+		slotIcon[i] = s:image({ r[1] + (r[3] - 64) / 2, r[2] + 17, 64, 64 }, Config.asset("ui/inv/" .. m.icon))
+	end
+	local doneCover = s:cover(s:rect("Btn · 제작 완료 (비활성)"), "E8913F", 12)
+	local function have(m)
+		return State.item(m.key) >= m.need()
+	end
+	local function ready()
+		return State.item("scissors") > 0 and placed[1] and placed[2] and placed[3]
+	end
+	local function render()
+		local left = {}
+		for i, m in ipairs(MATS) do
+			local p = placed[i]
+			slotCover[i].BackgroundColor3 = Color3.fromHex(p and "EAF3E6" or "FFF8E9")
+			slotCover[i].UIStroke.Color = Color3.fromHex(p and "5E9468" or "D9C7A3")
+			slotIcon[i].ImageTransparency = p and 0 or 0.55
+			s:setText("우유팩 자리", m.name .. " 자리", i)
+			local cnt = ("%d / %d"):format(math.min(State.item(m.key), m.need()), m.need())
+			s:setText("0 / 30", p and (cnt .. " ✓ 배치됨") or (have(m) and "여기에 놓기" or ("부족 · " .. cnt)), i)
+			s:setText("보유 30개", p and ("%d개 · 배치 완료"):format(m.need()) or ("보유 %d개"):format(State.item(m.key)), i)
+			if not p then
+				table.insert(left, m.name)
+			end
+		end
+		s:setText("남은 배치 2곳 · 빨대, 나뭇가지", #left > 0 and ("남은 배치 %d곳 · %s"):format(#left, table.concat(left, ", ")) or "모든 재료를 배치했어요")
+		doneCover.Visible = ready() and true or false
+	end
+	local function place(i)
+		local m = MATS[i]
+		if placed[i] then
+			return
+		end
+		if not have(m) then
+			toast("denied", ("%s가 부족해요 (%d / %d)"):format(m.name, State.item(m.key), m.need()))
+			return
+		end
+		placed[i] = true
+		render()
+	end
+
+	-- 끌어다 놓기: 왼쪽 재료 줄을 누른 채 설계도 칸으로. (그냥 눌러도 제자리에 놓임)
+	local drag
+	local function inRect(pt, r)
+		return pt.X >= r[1] and pt.X <= r[1] + r[3] and pt.Y >= r[2] and pt.Y <= r[2] + r[4]
+	end
+	for i, m in ipairs(MATS) do
+		local b = s:button(m.row, nil)
+		b.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 and not placed[i] then
+				local ghost = s:add("ImageLabel", {
+					Name = "Ghost", BackgroundTransparency = 1, Image = Config.asset("ui/inv/" .. m.icon),
+					Size = UDim2.fromOffset(64, 64), AnchorPoint = Vector2.new(0.5, 0.5), ImageTransparency = 0.15, ZIndex = 8,
+				})
+				local p = s:toCanvas(input.Position)
+				ghost.Position = UDim2.fromOffset(p.X, p.Y)
+				drag = { i = i, ghost = ghost, start = p }
+			end
+		end)
+		s:button(m.rect, function()
+			place(i)
+		end)
+	end
+	local moveConn = UserInputService.InputChanged:Connect(function(input)
+		if drag and input.UserInputType == Enum.UserInputType.MouseMovement then
+			local p = s:toCanvas(input.Position)
+			drag.ghost.Position = UDim2.fromOffset(p.X, p.Y)
+		end
 	end)
-	local made = closed.Event:Wait()
-	f:Destroy()
+	local upConn = UserInputService.InputEnded:Connect(function(input)
+		if drag and input.UserInputType == Enum.UserInputType.MouseButton1 then
+			local p = s:toCanvas(input.Position)
+			local d = drag
+			drag = nil
+			d.ghost:Destroy()
+			local m = MATS[d.i]
+			if inRect(p, m.rect) or (p - d.start).Magnitude < 8 then
+				place(d.i)
+			else
+				for j, other in ipairs(MATS) do
+					if j ~= d.i and inRect(p, other.rect) then
+						toast("denied", ("여기는 %s 자리예요"):format(other.name))
+					end
+				end
+			end
+		end
+	end)
+
+	local ev = Instance.new("BindableEvent")
+	s:button("Btn · 제작 완료 (비활성)", function()
+		if ready() then
+			ev:Fire(true)
+		else
+			toast("denied", "재료를 모두 설계도에 놓아야 해요")
+		end
+	end)
+	s:button("Btn · 닫기", function()
+		ev:Fire(false)
+	end)
+	local pop = EscStack.push(function()
+		ev:Fire(false)
+	end)
+	render()
+	s:show(0.25)
+	local made = ev.Event:Wait()
+	pop()
+	moveConn:Disconnect()
+	upConn:Disconnect()
+	s:destroy()
 	if made then
+		local cfg = Config.Craft
 		State.addItem("milk", -cfg.MilkNeeded)
 		State.addItem("straw", -cfg.MilkNeeded)
 		State.addItem("branch", -cfg.BranchNeeded)
@@ -320,80 +526,148 @@ function MG.boatRide(reverse, arrivePointName)
 	World.teleport(World.point(arrivePointName))
 end
 
----------------------------------------------------------------- S07 책장 추리
--- 정답(B302·B308·B311)을 고를 때까지 반복. 오답이면 혼잣말 후 다시 선택.
-function MG.books()
-	local f, body = UI.modal("B300번대 책장 — 암호가 숨겨진 세 권을 고르세요", UDim2.fromOffset(960, 600))
-	UI.text(body, {
-		Size = UDim2.new(1, 0, 0, 130),
-		Text = table.concat(Config.BookConditions, "\n"),
-		TextSize = 17,
-		TextColor3 = DARK,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		ZIndex = 32,
-	})
-	local selected = {}
-	local btns = {}
-	local shelfNames = { "상단", "중단", "하단" }
-	for i, book in ipairs(Config.Books) do
-		local row = math.floor((i - 1) / 4)
-		local col = (i - 1) % 4
-		if col == 0 then
-			UI.text(body, { Position = UDim2.fromOffset(0, 150 + row * 80), Size = UDim2.fromOffset(60, 64), Text = shelfNames[row + 1], TextColor3 = DARK, ZIndex = 32 })
+---------------------------------------------------------------- S07 책장 추리 (피그마 S07-01)
+-- 정답(B302·B308·B311)을 고를 때까지 반복. 오답이면 알림 후 다시 선택.
+local BADGE_BG = {
+	B301 = "AA5D4C", B302 = "6A8376", B303 = "686D75", B304 = "747D5F", B305 = "8C6BB1", B306 = "D9B44A",
+	B307 = "4F6D5A", B308 = "B5543C", B309 = "7D858F", B310 = "91644C", B311 = "56596A", B312 = "AA7776",
+}
+local CLUES = { { "S07_Desk", "사서 책상" }, { "S07_Chart", "분류표" }, { "S07_Loan", "대출 기록" }, { "S07_Memo", "서가 옆 메모" } }
+
+local function hasNote(id)
+	for _, n in ipairs(State.notes) do
+		if n.id == id then
+			return true
 		end
-		local b = UI.button(body, ("%s\n%s"):format(book[1], book[2]), {
-			Position = UDim2.fromOffset(70 + col * 200, 150 + row * 80),
-			Size = UDim2.fromOffset(185, 64),
-			BackgroundColor3 = Config.BookColors[book[2]],
-			TextColor3 = Color3.new(1, 1, 1),
-			ZIndex = 33,
-		})
-		local stroke = UI.new("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 0, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
-		btns[book[1]] = stroke
-		b.MouseButton1Click:Connect(function()
-			if selected[book[1]] then
-				selected[book[1]] = nil
-			else
-				local n = 0
-				for _ in pairs(selected) do
-					n += 1
-				end
-				if n >= 3 then
-					return
-				end
-				selected[book[1]] = true
+	end
+	return false
+end
+
+function MG.books()
+	local s = fresh("s07_shelf", { displayOrder = 7 })
+	s:group({ 770, 18, 380, 80 }).set(false) -- 위쪽 타이머는 TripTimer가 따로 띄움
+	s:group({ 1625, 500, 260, 160 }).set(false) -- 예시 알림
+	local selected = {} -- 순서 있는 목록
+	local colorOf = {}
+	for _, b in ipairs(Config.Books) do
+		colorOf[b[1]] = b[2]
+	end
+	local marks = {}
+	for _, book in ipairs(Config.Books) do
+		local id = book[1]
+		local r = s:rect("Book · " .. id)
+		local badgeR = s:rect("SelectBadge", nil) -- 자리 계산용
+		for _, rc in ipairs(s.spec.rects) do
+			if rc.n == "SelectBadge" and rc.p:find("Book · " .. id, 1, true) then
+				badgeR = rc.r
 			end
-			for id, s in pairs(btns) do
-				s.Thickness = selected[id] and 5 or 0
+		end
+		-- 그림 속 '✓ 선택' 예시를 책 색으로 덮음
+		s:cover({ badgeR[1] - 2, badgeR[2] - 2, badgeR[3] + 4, badgeR[4] + 4 }, BADGE_BG[id] or "777777", 4)
+		-- 표지 색 띠 (퍼즐 조건 '표지 색'을 보여 줌)
+		s:cover({ r[1] + 14, r[2] + 10, r[3] - 28, 14 }, Config.BookColors[book[2]], 4, "FFFFFF")
+		local mark = s:cover({ r[1] + (r[3] - 62) / 2, r[2] + r[4] - 44, 62, 24 }, "E8913F", 12)
+		local t = FigmaScreen.newInstance("TextLabel", {
+			BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "✓ 선택", TextSize = 14,
+			FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold), TextColor3 = Color3.new(1, 1, 1), ZIndex = 3,
+		}, mark)
+		local outline = s:cover(r, "FFFFFF", 8, "E8913F")
+		outline.BackgroundTransparency = 1
+		outline.UIStroke.Thickness = 4
+		marks[id] = { mark, outline }
+		s:button(r, function()
+			for i, v in ipairs(selected) do
+				if v == id then
+					table.remove(selected, i)
+					return MG._renderBooks()
+				end
+			end
+			if #selected >= 3 then
+				toast("denied", "세 권까지만 고를 수 있어요", 2)
+				return
+			end
+			table.insert(selected, id)
+			MG._renderBooks()
+		end)
+	end
+	-- 퍼즐 조건 (피그마 단서 노트 아래 종이)
+	local paper = s:cover({ 40, 615, 232, 330 }, "FFF8EA", 10, "D9C7A3")
+	FigmaScreen.newInstance("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 10) }, paper)
+	FigmaScreen.newInstance("TextLabel", {
+		BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
+		Text = "암호가 숨겨진 세 권의 조건\n\n" .. table.concat(Config.BookConditions, "\n"),
+		TextSize = 15, LineHeight = 1.1, TextColor3 = Color3.fromHex("5A4A35"),
+		FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Medium), ZIndex = 3,
+	}, paper)
+	-- 단서 노트 상태
+	for i, c in ipairs(CLUES) do
+		local got = hasNote(c[1])
+		s:setText(i <= 2 and "기록됨" or "미발견", got and "기록됨" or "미발견", i <= 2 and i or i - 2)
+	end
+	-- 선택한 책 패널
+	local chips = s:rectsNamed("ColorChip")
+	local chipCover = {}
+	for i, r in ipairs(chips) do
+		chipCover[i] = s:cover(r, "D9CFBA", 4)
+		s:button({ r[1], r[2], 280, r[4] }, function()
+			if selected[i] then
+				table.remove(selected, i)
+				MG._renderBooks()
 			end
 		end)
 	end
-	local submit = UI.button(body, "제출", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), ZIndex = 33 })
-	local tries = Instance.new("BindableEvent")
-	submit.MouseButton1Click:Connect(function()
-		tries:Fire()
+	function MG._renderBooks()
+		local isSel = {}
+		for _, v in ipairs(selected) do
+			isSel[v] = true
+		end
+		for id, m in pairs(marks) do
+			m[1].Visible = isSel[id] == true
+			m[2].Visible = isSel[id] == true
+		end
+		s:setText("3/3 선택됨", ("%d/3 선택됨"):format(#selected))
+		for i = 1, 3 do
+			local v = selected[i]
+			s:setText("빈 칸", v and ("%s · %s 표지"):format(v, colorOf[v]) or "빈 칸", i)
+			s:setText("× 취소", v and "× 취소" or "", i)
+			if chipCover[i] then
+				chipCover[i].BackgroundColor3 = v and Config.BookColors[colorOf[v]] or Color3.fromHex("D9CFBA")
+			end
+		end
+	end
+	MG._renderBooks()
+	local ev = Instance.new("BindableEvent")
+	s:button("Btn · 제출하기", function()
+		ev:Fire()
 	end)
+	local function noClose()
+		toast("denied", "암호가 숨겨진 책을 찾아야 해요", 2)
+	end
+	s:button("Btn · 책장 닫기", noClose)
+	local pop = EscStack.push(noClose)
+	s:show(0.25)
 	while true do
-		tries.Event:Wait()
-		local n, ok = 0, true
-		for id in pairs(selected) do
-			n += 1
+		ev.Event:Wait()
+		local ok = #selected == 3
+		for _, id in ipairs(selected) do
 			if not Config.BookAnswer[id] then
 				ok = false
 			end
 		end
-		if n == 3 and ok then
+		if ok then
 			break
-		elseif n == 3 then
-			UI.toast("엠마(속마음) '이 조합은 아닌 것 같아. 다시 확인해 보자.'", 3)
+		elseif #selected == 3 then
+			toast("denied", "다시 확인해 보세요 · 이 조합은 아닌 것 같아", 3)
 		else
-			UI.toast("세 권을 골라야 해.", 2)
+			toast("denied", "세 권을 골라야 해요", 2)
 		end
 	end
-	f:Destroy()
+	pop()
+	s:destroy()
 end
 
----------------------------------------------------------------- S07 모스부호
+---------------------------------------------------------------- S07 모스부호 (피그마 S07-02)
 local MORSE = {
 	A = ".-", B = "-...", C = "-.-.", D = "-..", E = ".", F = "..-.", G = "--.", H = "....", I = "..", J = ".---",
 	K = "-.-", L = ".-..", M = "--", N = "-.", O = "---", P = ".--.", Q = "--.-", R = ".-.", S = "...", T = "-",
@@ -403,48 +677,67 @@ local MORSE = {
 local function encode(word)
 	local parts = {}
 	for ch in word:upper():gmatch("%a") do
-		table.insert(parts, MORSE[ch])
+		local code = MORSE[ch]:gsub("%.", "·"):gsub("%-", "−")
+		table.insert(parts, code)
 	end
-	return table.concat(parts, "  /  ")
+	return table.concat(parts, "   ")
 end
-
-local function chartText()
-	local keys = {}
-	for k in pairs(MORSE) do
-		table.insert(keys, k)
-	end
-	table.sort(keys)
-	local out = {}
-	for i, k in ipairs(keys) do
-		table.insert(out, ("%s %s"):format(k, MORSE[k]))
-		if i % 6 == 0 then
-			table.insert(out, "\n")
-		else
-			table.insert(out, "     ")
-		end
-	end
-	return table.concat(out)
-end
+local ORD = { "첫 번째", "두 번째", "세 번째", "네 번째", "다섯 번째" }
 
 -- index번째 쪽지 해독. 맞히면 true
 function MG.morse(index)
 	local item = Config.Morse[index]
-	local f, body = UI.modal(("암호 쪽지 %d / %d"):format(index, #Config.Morse), UDim2.fromOffset(860, 560))
-	UI.text(body, { Size = UDim2.new(1, 0, 0, 50), Text = encode(item.answer), TextSize = 30, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = DARK, ZIndex = 32 })
-	UI.text(body, { Position = UDim2.fromOffset(0, 60), Size = UDim2.new(1, 0, 0, 200), Text = "해독표\n" .. chartText(), TextSize = 17, TextColor3 = DARK, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 32 })
-	local box = UI.new("TextBox", {
-		Position = UDim2.new(0, 0, 1, -110),
-		Size = UDim2.new(1, -180, 0, 50),
-		PlaceholderText = "해독한 영어 단어 입력",
+	local total = #Config.Morse
+	local s = fresh("s07_morse", { displayOrder = 7 })
+	s:group({ 770, 18, 380, 80 }).set(false)
+	s:group({ 830, 100, 270, 30 }).set(false)
+	s:setText("해독 진행 1 / 3", ("해독 진행 %d / %d"):format(index - 1, total))
+	-- 단계 점 3개
+	local dotR = s:rectsNamed("Dot")
+	local stepNames = { s:label("✓"), s:label("2"), s:label("3") }
+	for k = 1, math.min(3, #dotR) do
+		local r = dotR[k]
+		local state = k < index and "done" or k == index and "now" or "wait"
+		s:circle(r[1] + r[3] / 2, r[2] + r[4] / 2, r[3], state == "done" and "5E9468" or state == "now" and "E8913F" or "C9BBA3")
+		local l = stepNames[k]
+		if l then
+			l.Text = state == "done" and "✓" or tostring(k)
+		end
+		s:setText("쪽지 1 · 해독 완료", ("쪽지 %d · %s"):format(k, state == "done" and "해독 완료" or state == "now" and "해독 중" or "대기"), k)
+	end
+	s:setText("쪽지 2", ("쪽지 %d"):format(index))
+	s:setText("획득한 쪽지 3개 중 두 번째", ("획득한 쪽지 %d개 중 %s"):format(total, ORD[index] or ""))
+	s:setText("·−· −−· ··· / ·−−· −·", encode(item.answer))
+	-- 지력 추론 보조: 지력이 높을수록 구체적인 힌트
+	local lv = math.clamp(math.floor((State.stats.intellect or 0) / 20) + 1, 1, 5)
+	s:setText("Lv.2 예시", ("Lv.%d"):format(lv))
+	local hint = "같은 기호 묶음이 반복되는 자리를 먼저 맞춰 보세요."
+	if lv >= 4 then
+		hint = ("앞 두 글자는 %s 이에요. 나머지를 해독표에서 찾아보세요."):format(item.answer:sub(1, 2))
+	elseif lv >= 2 then
+		hint = ("첫 글자는 %s 이에요. 기호 묶음 하나가 글자 하나예요."):format(item.answer:sub(1, 1))
+	end
+	s:setText("같은 기호 묶음이 반복되는 자리를 먼저 맞춰 보세요.", hint)
+	-- 입력칸
+	local ph = s:label("해독한 글자를 입력하세요")
+	if ph then
+		ph.Visible = false
+	end
+	local box = s:add("TextBox", {
+		Name = "Answer",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(240, 545),
+		Size = UDim2.fromOffset(616, 46),
 		Text = "",
-		Font = Enum.Font.GothamMedium,
-		TextSize = 24,
-		BackgroundColor3 = Color3.new(1, 1, 1),
+		PlaceholderText = "해독한 글자를 입력하세요",
+		PlaceholderColor3 = Color3.fromHex("A89880"),
+		TextColor3 = Color3.fromHex("3B2F22"),
+		TextSize = 26,
+		FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Medium),
+		TextXAlignment = Enum.TextXAlignment.Left,
 		ClearTextOnFocus = false,
-		ZIndex = 33,
-	}, body)
-	local hint = UI.text(body, { Position = UDim2.new(0, 0, 1, -50), Size = UDim2.new(1, -180, 0, 40), TextColor3 = Color3.fromRGB(160, 60, 40), ZIndex = 32 })
-	local ok = UI.button(body, "확인", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 1, -110), ZIndex = 33 })
+		ZIndex = 7,
+	})
 	local wrong = 0
 	local solved = Instance.new("BindableEvent")
 	local function check()
@@ -452,22 +745,33 @@ function MG.morse(index)
 			solved:Fire()
 		else
 			wrong += 1
-			hint.Text = "다시 해 보자."
-			if wrong >= Config.MorseRevealAfter then
-				hint.Text = "힌트: " .. item.answer
-			end
+			local msg = wrong >= Config.MorseRevealAfter and ("힌트: " .. item.answer) or "다시 해 보자. 오답이면 다시 입력할 수 있어요"
+			s:setText("오답이면 다시 입력할 수 있어요", msg)
+			toast("denied", "엠마(속마음) '이게 아닌가……'", 2)
 		end
 	end
-	ok.MouseButton1Click:Connect(check)
+	s:button("Btn · 해독 완료", check)
 	box.FocusLost:Connect(function(enter)
 		if enter then
 			check()
 		end
 	end)
+	local function noClose()
+		toast("denied", "쪽지를 끝까지 해독하자", 2)
+	end
+	s:button("Btn · 닫기", noClose)
+	local pop = EscStack.push(noClose)
+	s:show(0.25)
+	task.delay(0.3, function()
+		if box.Parent then
+			box:CaptureFocus()
+		end
+	end)
 	solved.Event:Wait()
-	f:Destroy()
+	pop()
+	s:destroy()
 	State.addNote("MORSE_" .. index, ("모스부호 %d — %s"):format(index, item.answer), item.note)
-	UI.toast("엠마의 노트에 기록되었다. (N)", 2)
+	toast("item", "단서가 노트에 기록됐어요 (N)", 2.5)
 	return true
 end
 

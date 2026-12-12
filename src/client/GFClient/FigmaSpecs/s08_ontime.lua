@@ -1,0 +1,43 @@
+-- 자동 생성: 피그마 'S08-01 · 복귀 판정 · 정시 (1920×1080)' (1061:3789). tools/figma_fx 로 다시 만들 것. 직접 고치지 마세요.
+return {
+	key = [=[s08_ontime]=],
+	overlays = {
+		{ n = [=[Dim]=], c = [=[2B3D35]=], tr = 0.85 },
+	},
+	images = {
+		{ [=[ui/fx/s08_ontime_1]=], 0, 0, 520, 281, 700, 360 },
+		{ [=[ui/fx/s08_ontime_1]=], 522, 0, 340, 77, 790, 16 },
+		{ [=[ui/fx/s08_ontime_1]=], 0, 283, 239, 54, 1642, 166 },
+		{ [=[ui/fx/s08_ontime_1]=], 241, 283, 220, 49, 850, 840 },
+	},
+	texts = {
+		{ n = [=[왕복 기록]=], p = [=[HUD · 타이머 정지 (돌아왔다 입력 순간) / TimeCol]=], t = [=[왕복 기록]=], r = { 808, 28, 51, 16 }, s = 13, st = [=[Medium]=], f = [=[Noto Sans KR]=], c = [=[fff8ea]=], a = 1, ax = [=[L]=], ay = [=[T]=], lh = nil, sk = 0, ar = [=[W]=], rot = 0, h = 0 },
+		{ n = [=[07:42]=], p = [=[HUD · 타이머 정지 (돌아왔다 입력 순간) / TimeCol]=], t = [=[09:12]=], r = { 808, 44, 90, 38 }, s = 32, st = [=[Bold]=], f = [=[Noto Sans KR]=], c = [=[ffffff]=], a = 1, ax = [=[L]=], ay = [=[T]=], lh = nil, sk = 0, ar = [=[W]=], rot = 0, h = 0 },
+		{ n = [=[10분 왕복 타이머]=], p = [=[InfoCol / TopRow]=], t = [=[10분 왕복 타이머]=], r = { 912, 30, 101, 17 }, s = 14, st = [=[Bold]=], f = [=[Noto Sans KR]=], c = [=[ffffff]=], a = 1, ax = [=[L]=], ay = [=[T]=], lh = nil, sk = 0, ar = [=[W]=], rot = 0, h = 0 },
+		{ n = [=[정지 · 판정 중]=], p = [=[TopRow / StateChip]=], t = [=[정지 · 판정 중]=], r = { 1029, 32, 71, 14 }, s = 12, st = [=[Bold]=], f = [=[Noto Sans KR]=], c = [=[ffffff]=], a = 1, ax = [=[L]=], ay = [=[T]=], lh = nil, sk = 0, ar = [=[W]=], rot = 0, h = 0 },
+		{ n = [=[경과 258초 / 600초 · 예시]=], p = [=[HUD · 타이머 정지 (돌아왔다 입력 순간) / InfoCol]=], t = [=[경과 552초 / 600초 · 예시]=], r = { 912, 66, 132, 14 }, s = 12, st = [=[Regular]=], f = [=[Noto Sans KR]=], c = [=[fff8ea]=], a = 1, ax = [=[L]=], ay = [=[T]=], lh = nil, sk = 0, ar = [=[W]=], rot = 0, h = 0 },
+		{ n = [=[10분 이내 · 정시]=], p = [=[JudgeCard · 정시 복귀 / Badge]=], t = [=[10분 이내 · 정시]=], r = { 897, 395, 127, 22 }, s = 18, st = [=[Bold]=], f = [=[Noto Sans KR]=], c = [=[ffffff]=], a = 1, ax = [=[L]=], ay = [=[T]=], lh = nil, sk = 0, ar = [=[W]=], rot = 0, h = 0 },
+		{ n = [=[정시 복귀]=], p = [=[JudgeCard · 정시 복귀]=], t = [=[정시 복귀]=], r = { 861, 435, 199, 74 }, s = 51, st = [=[Bold]=], f = [=[Gowun Batang]=], c = [=[ffffff]=], a = 1, ax = [=[L]=], ay = [=[T]=], lh = nil, sk = 0, ar = [=[W]=], rot = 0, h = 0 },
+		{ n = [=[왕복 기록 09:12 · 552초 (예시)]=], p = [=[JudgeCard · 정시 복귀]=], t = [=[왕복 기록 09:12  ·  552초 (예시)]=], r = { 829, 519, 263, 23 }, s = 19, st = [=[Bold]=], f = [=[Noto Sans KR]=], c = [=[cdebd3]=], a = 1, ax = [=[L]=], ay = [=[T]=], lh = nil, sk = 0, ar = [=[W]=], rot = 0, h = 0 },
+		{ n = [=[의심도 변화 없음]=], p = [=[JudgeCard · 정시 복귀]=], t = [=[의심도 변화 없음]=], r = { 898, 563, 125, 22 }, s = 18, st = [=[Bold]=], f = [=[Noto Sans KR]=], c = [=[cdebd3]=], a = 1, ax = [=[L]=], ay = [=[T]=], lh = nil, sk = 0, ar = [=[W]=], rot = 0, h = 0 },
+		{ n = [=[정시·지연에 맞는 노먼 대사가 이어서 재생돼요]=], p = [=[JudgeCard · 정시 복귀]=], t = [=[정시·지연에 맞는 노먼 대사가 이어서 재생돼요]=], r = { 826, 595, 269, 17 }, s = 14, st = [=[Regular]=], f = [=[Noto Sans KR]=], c = [=[fff8ea]=], a = 1, ax = [=[L]=], ay = [=[T]=], lh = nil, sk = 0, ar = [=[W]=], rot = 0, h = 0 },
+		{ n = [=[i]=], p = [=[Toast · 목표 갱신 / Badge]=], t = [=[i]=], r = { 1671, 184, 5, 18 }, s = 15, st = [=[Bold]=], f = [=[Noto Sans KR]=], c = [=[ffffff]=], a = 1, ax = [=[L]=], ay = [=[T]=], lh = nil, sk = 0, ar = [=[W]=], rot = 0, h = 0 },
+		{ n = [=[단서가 노트에 기록됐어요]=], p = [=[Toast · 목표 갱신 / Texts]=], t = [=[목표 갱신]=], r = { 1699, 176, 63, 19 }, s = 16, st = [=[Bold]=], f = [=[Noto Sans KR]=], c = [=[ffffff]=], a = 1, ax = [=[L]=], ay = [=[T]=], lh = nil, sk = 0, ar = [=[W]=], rot = 0, h = 0 },
+		{ n = [=[사서 책상 · 대출 기록 (예시)]=], p = [=[Toast · 목표 갱신 / Texts]=], t = [=[정원을 지나 하우스로 돌아가기]=], r = { 1699, 195, 165, 16 }, s = 13, st = [=[Regular]=], f = [=[Noto Sans KR]=], c = [=[fff8ea]=], a = 1, ax = [=[L]=], ay = [=[T]=], lh = nil, sk = 0, ar = [=[W]=], rot = 0, h = 0 },
+		{ n = [=[W]=], p = [=[Key E / KeyCap (9-Slice)]=], t = [=[E]=], r = { 881, 856, 10, 18 }, s = 15, st = [=[Bold]=], f = [=[Noto Sans KR]=], c = [=[2b2118]=], a = 1, ax = [=[L]=], ay = [=[T]=], lh = nil, sk = 0, ar = [=[W]=], rot = 0, h = 0 },
+		{ n = [=[전진]=], p = [=[Prompt · 돌아왔다 (눌림) / Key E]=], t = [=[돌아왔다  ·  입력 완료]=], r = { 908, 856, 136, 18 }, s = 15, st = [=[Medium]=], f = [=[Noto Sans KR]=], c = [=[ffffff]=], a = 1, ax = [=[L]=], ay = [=[T]=], lh = nil, sk = 0, ar = [=[W]=], rot = 0, h = 0 },
+	},
+	rects = {
+		{ n = [=[TopRow]=], p = [=[HUD · 타이머 정지 (돌아왔다 입력 순간) / InfoCol]=], r = { 912, 30, 196, 18 }, h = 0 },
+		{ n = [=[StateChip]=], p = [=[InfoCol / TopRow]=], r = { 1021, 30, 87, 18 }, h = 0 },
+		{ n = [=[Bar_Track (600초)]=], p = [=[HUD · 타이머 정지 (돌아왔다 입력 순간) / InfoCol]=], r = { 912, 53, 200, 8 }, h = 0 },
+		{ n = [=[Bar_Fill]=], p = [=[InfoCol / Bar_Track (600초)]=], r = { 912, 53, 184, 8 }, h = 0 },
+		{ n = [=[JudgeCard · 정시 복귀]=], p = [=[]=], r = { 700, 360, 520, 281 }, h = 0 },
+		{ n = [=[Badge]=], p = [=[JudgeCard · 정시 복귀]=], r = { 875, 387, 171, 38 }, h = 0 },
+		{ n = [=[AccentBar]=], p = [=[Toast · 목표 갱신]=], r = { 1644, 168, 5, 51 }, h = 0 },
+		{ n = [=[Badge]=], p = [=[Toast · 목표 갱신]=], r = { 1659, 178, 30, 30 }, h = 0 },
+		{ n = [=[Key E]=], p = [=[Center · 상호작용 / Prompt · 돌아왔다 (눌림)]=], r = { 870, 852, 174, 25 }, h = 0 },
+		{ n = [=[KeyCap (9-Slice)]=], p = [=[Prompt · 돌아왔다 (눌림) / Key E]=], r = { 870, 852, 31, 25 }, h = 0 },
+		{ n = [=[Bar_Fill]=], p = [=[InfoCol / Bar_Track (600초)]=], r = { 912, 53, 184, 8 }, h = 1 },
+	},
+}
