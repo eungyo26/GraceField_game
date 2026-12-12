@@ -18,6 +18,11 @@ local Dialogue = {} -- (대본 데이터는 Dialogue.lua)
 
 local BS = "rbxasset://fonts/families/BuilderSans.json"
 local W = Enum.FontWeight
+-- Roblox 한글 대체 글꼴은 피그마(Noto Sans KR)보다 글자가 작게(약 70%) 그려져서, 피그마와 같은 크기로 보이게 키움
+local KO = (Config.UI and Config.UI.KoreanTextBoost) or 1.35
+local function ko(size)
+	return math.floor(size * KO + 0.5)
+end
 local function c3(h)
 	return Color3.fromHex(h)
 end
@@ -88,7 +93,7 @@ local body = new("TextLabel", {
 	BackgroundTransparency = 1,
 	Size = UDim2.fromScale(1, 1),
 	FontFace = Font.new(BS, W.Bold),
-	TextSize = 31,
+	TextSize = ko(31),
 	LineHeight = 1.25,
 	TextWrapped = true,
 	RichText = true,
@@ -163,7 +168,7 @@ local plateName = new("TextLabel", {
 	Size = UDim2.fromOffset(0, 32),
 	AutomaticSize = Enum.AutomaticSize.X,
 	FontFace = Font.new(BS, W.Bold),
-	TextSize = 27,
+	TextSize = ko(27),
 	LayoutOrder = 2,
 	ZIndex = 6,
 }, plate)
@@ -328,7 +333,7 @@ function Dialogue.choose(options, speaker, prompt, title)
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 39),
 		FontFace = Font.new(BS, W.Medium),
-		TextSize = 27,
+		TextSize = ko(27),
 		TextColor3 = c3("F6C48F"),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Text = title or "어떻게 대답할까?",
@@ -368,7 +373,7 @@ function Dialogue.choose(options, speaker, prompt, title)
 			Position = UDim2.fromOffset(67, 0),
 			Size = UDim2.new(1, -86, 1, 0),
 			FontFace = Font.new(BS, W.Bold),
-			TextSize = 22,
+			TextSize = ko(22),
 			TextColor3 = c3("FFFFFF"),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,

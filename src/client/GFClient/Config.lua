@@ -148,6 +148,7 @@ Config.Clock = { S01 = 7.5, S02 = 8, S03 = 9, S04 = 12, S05 = 14, S06 = 15, S08 
 -- 화면 HUD (피그마 공통 HUD). HudScale = 피그마 1920x1080 크기 대비 배율
 Config.UI = {
 	HudScale = 1.5,
+	KoreanTextBoost = 1.35, -- 한글 대체 글꼴이 작게 그려져서 대화창 글자 키움
 	DDay = 12, -- 임시: 출하까지 남은 날
 	Day = 3, -- 임시: Day 표시
 	-- 임시: 장면별 장소 이름 (시간대 칩에 표시)
