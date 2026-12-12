@@ -191,7 +191,7 @@ local P_SLOTS = { 470, 1450 } -- 그림 가운데 x
 local DIM = Color3.fromRGB(120, 120, 120) -- 피그마 inactive 버전과 비슷한 어둡기
 -- 바로 앞에서 말하지 않으면(멀리서 부르는 목소리 등) 그림을 안 띄움:
 --   대본 줄에 far = true 를 넣거나, 맵에 그 NPC 모델이 있고 엠마와 NEAR_STUDS보다 멀면 숨김
-local NEAR_STUDS = 20
+local NEAR_STUDS = 45
 local NPC_MODEL_NAMES = {
 	mama = { "Mama", "마마", "Isabella", "이자벨라" },
 	norman = { "Norman", "노먼" },
@@ -304,10 +304,20 @@ local function updateCast(name, far)
 				ImageTransparency = 0,
 				Position = UDim2.fromOffset(P_SLOTS[slot], 1080),
 			}):Play()
-			active = { key = p[2], img = img, slot = slot, t = 0 }
+			active = { key = p[2], img = img, slot = slot, t = 0, w = w, h = h }
 			table.insert(cast, active)
 		end
 		active.t = os.clock()
+	end
+	-- 혼자 말할 땐 그림을 대사창 가운데 위에 크게, 둘이면 양옆
+	local solo = #cast == 1
+	for _, c in ipairs(cast) do
+		local x = solo and 960 or P_SLOTS[c.slot]
+		local k = solo and (Config.UI.PortraitSoloScale or 1.25) or 1
+		TweenService:Create(c.img, TweenInfo.new(0.25, Enum.EasingStyle.Quad), {
+			Position = UDim2.fromOffset(x, 1080),
+			Size = UDim2.fromOffset(math.floor(c.w * k), math.floor(c.h * k)),
+		}):Play()
 	end
 	for _, c in ipairs(cast) do
 		local on = c == active

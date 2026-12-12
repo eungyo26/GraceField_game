@@ -131,7 +131,7 @@ function SceneUI.examResult(r)
 	local lv0 = math.clamp(math.floor(r.intBefore / 20) + 1, 1, 5)
 	local lv1 = math.clamp(math.floor(r.intAfter / 20) + 1, 1, 5)
 	s:setText("Level", lv0 == lv1 and ("Lv. %d"):format(lv1) or ("Lv. %d → Lv. %d"):format(lv0, lv1))
-	s:setText("UP!", lv1 > lv0 and "UP!" or "")
+	s:setText("UP!", lv1 > lv0 and "UP!" or "유지")
 	SceneUI._examFill.set(r.intAfter / 100, 0.6)
 	SceneUI.present(s, { "Btn · 확인" })
 end
@@ -251,9 +251,11 @@ function SceneUI.collectHud()
 	end
 	function api.show()
 		api.update()
+		require(script.Parent.HUD).suppressObjective(true) -- 같은 자리의 목표 패널과 겹치지 않게
 		s:show()
 	end
 	function api.hide()
+		require(script.Parent.HUD).suppressObjective(false)
 		s:hide()
 	end
 	return api

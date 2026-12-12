@@ -101,15 +101,25 @@ Config.RemoveOld3DCharacters = true -- 맵에 있던 3D 사람 모델을 게임 
 Config.NpcStaging = {
 	Mama = { S09 = "home", S10 = "free" }, -- S01은 목소리만 (사용자 요청: 시작할 때 안 보이게)
 	Norman = { S01 = "home", S04 = "free", S05 = "S05_Norman", S06 = "S08_Norman", S08 = "S08_Norman", S09 = "home", S11 = "home" },
-	Leo = { S04 = "free", S05 = "home" },
-	Rea = { S04 = "free", S05 = "home" },
+	-- 표 형태: at = 설 자리("home" 또는 Points 이름), wander = 그 주변 반경(스터드), speed = 걷는 속도
+	Leo = { S04 = { at = "S04_Gather", wander = 16, speed = 12 }, S05 = { at = "home", wander = 12, speed = 5 } },
+	Rea = { S04 = { at = "S04_Gather", wander = 16, speed = 13 }, S05 = { at = "home", wander = 12, speed = 5 } },
+	Phil = { S04 = "free" }, -- 술래잡기 술래 (미니게임이 움직임)
 }
 
+-- 그림이 아직 없으면 다른 아이 그림으로 대신 (필 그림 받으면 자동으로 바뀜)
+local function npcSheetsOr(key, fallback)
+	if asset("characters/" .. key .. "_walk_front", "") == "" then
+		return npcSheets(fallback)
+	end
+	return npcSheets(key)
+end
 Config.NpcSprites = {
 	Mama = { names = { "Mama", "마마", "Isabella", "이자벨라" }, size = Vector2.new(6.5, 6.5), fps = 9, sheets = npcSheets("mama") },
 	Leo = { names = { "Leo", "레오" }, size = Vector2.new(5, 5), fps = 10, sheets = npcSheets("leo") },
 	Norman = { names = { "Norman", "노먼" }, size = Vector2.new(5, 5), fps = 10, sheets = npcSheets("norman") },
 	Rea = { names = { "Rea", "Lea", "레아" }, size = Vector2.new(5, 5), fps = 10, sheets = npcSheets("rea") },
+	Phil = { names = { "Phil", "필" }, size = Vector2.new(4.5, 4.5), fps = 11, sheets = npcSheetsOr("phil", "leo") },
 }
 
 -- 이동 (문서 S10-1, S10-2)
@@ -207,6 +217,7 @@ Config.Tag = {
 	RoundTime = { [1] = 35, [2] = 50, [3] = 65 }, -- 선택지 1: 2인, 2: 3~4인, 3: 5~7인
 	TaggerSpeed = 15, -- 임시
 	CatchDistance = 4,
+	Chaser = "Phil", -- 3인 이상일 때 술래 (2인은 노먼)
 }
 
 -- S05 재료

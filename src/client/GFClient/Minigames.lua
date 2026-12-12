@@ -256,7 +256,8 @@ end
 function MG.tag(choice, gatherPoint)
 	local cfg = Config.Tag
 	local roundTime = cfg.RoundTime[choice]
-	local chaser = World.npc(choice == 1 and "Norman" or "Don", choice == 1 and "노먼(술래)" or "돈(술래)")
+	local chaserName = choice == 1 and "Norman" or (cfg.Chaser or "Phil")
+	local chaser = World.npc(chaserName, chaserName == "Norman" and "노먼(술래)" or "필(술래)")
 	local origin = World.position(gatherPoint)
 	chaser:PivotTo(CFrame.new(origin + Vector3.new(0, 2.5, 0)))
 
@@ -278,7 +279,9 @@ function MG.tag(choice, gatherPoint)
 		s:setText("3 · 2 · 1 준비", i > 3 and "술래가 숫자를 세는 중" or "3 · 2 · 1 준비")
 		task.wait(1)
 	end
-	inset.set(false)
+	-- 카운트 상자는 라운드 중 상태 표시로 계속 씀 (비워 두면 빈 칸이 남음)
+	s:setText("3", "!")
+	s:setText("3 · 2 · 1 준비", "술래를 피해 도망쳐!")
 	toast("objective", "여덟, 아홉, 열! 간다!", 1.5)
 
 	-- 벤치 휴식 (선택)

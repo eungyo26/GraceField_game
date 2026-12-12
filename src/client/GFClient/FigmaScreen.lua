@@ -319,10 +319,21 @@ function FigmaScreen:group(rect, noBigArt)
 end
 
 -- 디자인 설명용 글자(예시·임시값·참고용)는 숨김
+-- 그림에 배지(알약 모양 바탕)가 구워져 있는 예시 문구는 지우면 빈 배지가 남으므로 실제 문구로 바꿈
+FigmaScreen.ExampleReplace = {
+	["예시 점수 · 채점 기준 미확정"] = "정기 시험 · 지력 반영",
+	["예시 레벨"] = "지력",
+	["예시"] = "진행 중",
+	["구조 횟수 예시"] = "오늘의 기록",
+	["성장 능력치·수치 기획 확정 전"] = "민첩성 성장",
+}
 function FigmaScreen:hideExamples(extra)
 	for i, t in ipairs(self.spec.texts) do
 		local s = t.t or ""
-		if s:find("예시") or s:find("임시값") or s:find("참고용") or (extra and s:find(extra)) then
+		local rep = FigmaScreen.ExampleReplace[s]
+		if rep and not (extra and s:find(extra)) then
+			self.labels[i].Text = rep
+		elseif s:find("예시") or s:find("임시값") or s:find("참고용") or s:find("기획 확정") or (extra and s:find(extra)) then
 			self.labels[i].Visible = false
 			self:_setBase(self.labels[i], false)
 		end

@@ -149,7 +149,23 @@ end
 local function S03()
 	clock("S03")
 	goal("자리에 앉아 시험 보기")
-	I.waitFor("S03_Seat", "앉기")
+	-- 자리 가까이 가면 바로 시작 (E로 앉아도 됨)
+	do
+		local seat = World.point("S03_Seat")
+		local p = I.prompt(seat, "앉기")
+		local pressed = false
+		p.Triggered:Connect(function()
+			pressed = true
+		end)
+		while not pressed do
+			local r = World.root()
+			if r and (Vector3.new(r.Position.X, 0, r.Position.Z) - Vector3.new(seat.Position.X, 0, seat.Position.Z)).Magnitude < (Config.SeatAutoRadius or 3.5) then
+				break
+			end
+			task.wait(0.1)
+		end
+		p:Destroy()
+	end
 	Movement.lock()
 	Cam.front("Cam_S03")
 	local intBefore = State.stats.intellect

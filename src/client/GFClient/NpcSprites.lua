@@ -74,6 +74,8 @@ local function hideBody(model)
 	for _, d in ipairs(model:GetDescendants()) do
 		if d:IsA("BasePart") or d:IsA("Decal") then
 			d.LocalTransparencyModifier = 1
+		elseif d:IsA("BillboardGui") then
+			d.Enabled = false -- 임시 블록 이름표 숨김
 		end
 	end
 end
@@ -108,14 +110,17 @@ local function stage(model, s)
 	local World = require(script.Parent.World)
 	local where = scene and World.find("Points", s.key .. "_" .. scene)
 	local rule = scene and staging[scene]
+	local at = type(rule) == "table" and rule.at or rule
 	local target = nil
 	if where then
 		target = where
-	elseif rule == "home" then
+	elseif at == "home" then
 		target = s.home
-	elseif type(rule) == "string" and rule ~= "free" then
-		target = World.find("Points", rule)
+	elseif type(at) == "string" and at ~= "free" then
+		target = World.find("Points", at)
 	end
+	s.wander = (not where and type(rule) == "table" and rule.wander) and rule or nil
+	s.wtarget = nil
 	s.shown = (where ~= nil) or (rule ~= nil)
 	if typeof(target) == "CFrame" then
 		model:PivotTo(target)
@@ -125,7 +130,11 @@ local function stage(model, s)
 		local pivot = model:GetPivot()
 		local bb, size = model:GetBoundingBox()
 		local up = pivot.Position.Y - (bb.Position.Y - size.Y / 2)
-		model:PivotTo(CFrame.new(target.Position.X, floorY + up, target.Position.Z) * (pivot - pivot.Position))
+		-- 마커가 보는 방향을 따름 (예: 시험실 아이들은 앞을 봐서 쿼터뷰에선 뒷모습)
+		local look = target.CFrame.LookVector
+		look = Vector3.new(look.X, 0, look.Z)
+		local rot = look.Magnitude > 0.1 and CFrame.lookAt(Vector3.zero, look) or (pivot - pivot.Position)
+		model:PivotTo(CFrame.new(target.Position.X, floorY + up, target.Position.Z) * rot)
 	end
 	s.last = nil
 	for _, d in ipairs(model:GetDescendants()) do
@@ -149,6 +158,26 @@ local function step(dt)
 		s.card.SurfaceGui.Enabled = shown
 		if not shown then
 			continue
+		end
+		-- 주변 돌아다니기 (술래잡기 때 뛰어다니는 아이들, 자유시간에 걷는 아이들)
+		if s.wander then
+			local pv = model:GetPivot()
+			local pos = pv.Position
+			if not s.wcenter or s.wscene ~= s.scene then
+				s.wcenter, s.wscene = pos, s.scene
+			end
+			s.wt = (s.wt or 0) - dt
+			local flat = s.wtarget and Vector3.new(s.wtarget.X - pos.X, 0, s.wtarget.Z - pos.Z)
+			if not s.wtarget or s.wt <= 0 or flat.Magnitude < 1 then
+				local a, r = math.random() * math.pi * 2, math.random() * s.wander.wander
+				s.wtarget = s.wcenter + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+				-- 걷는 아이는 가끔 멈춰 섬
+				s.wpause = (s.wander.speed or 6) < 8 and math.random() < 0.35
+				s.wt = 1.5 + math.random() * 2.5
+			elseif not s.wpause then
+				local step = flat.Unit * math.min(flat.Magnitude, (s.wander.speed or 6) * dt)
+				model:PivotTo(CFrame.lookAt(pos + step, pos + step + flat))
+			end
 		end
 		local cf, size = model:GetBoundingBox()
 		local pos = cf.Position

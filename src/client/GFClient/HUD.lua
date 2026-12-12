@@ -190,8 +190,9 @@ local popId = 0
 local function hasObjective()
 	return title.Text ~= "" or next(stepRows) ~= nil
 end
+local objSuppressed = false -- 장면 전용 패널(S05 재료 모으기 등)이 같은 자리를 쓰는 동안 목표 패널을 숨김
 local function popObjective()
-	if not hasObjective() then
+	if objSuppressed or not hasObjective() then
 		objWrap.Visible = false
 		return
 	end
@@ -218,7 +219,7 @@ game:GetService("UserInputService").InputBegan:Connect(function(input, processed
 	end
 end)
 
-frame(TR, "Gap", 10, 10, { LayoutOrder = 3 })
+local objGap = frame(TR, "Gap", 10, 10, { LayoutOrder = 3 })
 local toastStack = frame(TR, "ToastStack", 0, 0, { LayoutOrder = 4, AutomaticSize = Enum.AutomaticSize.XY })
 list(toastStack, 10, Enum.HorizontalAlignment.Right)
 
@@ -422,6 +423,15 @@ function HUD.toast(kind, message, duration)
 		task.wait(0.3)
 		t:Destroy()
 	end)
+end
+
+function HUD.suppressObjective(on)
+	objSuppressed = on
+	if on then
+		objWrap.Visible = false
+	end
+	-- 알림(토스트)이 장면 패널 아래로 내려가게 자리 비워 둠
+	objGap.Size = UDim2.fromOffset(10, on and (Config.UI.SceneHudGap or 150) or 10)
 end
 
 -- 대화창이 열려 있는 동안 퀵슬롯·스태미나 숨김 (피그마 대화창 구현 노트 9)
