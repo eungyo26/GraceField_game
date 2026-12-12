@@ -140,6 +140,68 @@ local function scan(root)
 	end
 end
 
+
+-- 미리보기 (플레이 중 F3): 그림이 있는 NPC를 엠마 주변에 세우고 원을 그리며 걷게 함. 다시 F3이면 치움
+local preview = nil
+local function togglePreview()
+	if preview then
+		preview.folder:Destroy()
+		preview.conn:Disconnect()
+		preview = nil
+		return
+	end
+	local char = game:GetService("Players").LocalPlayer.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hrp then
+		return
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "GF_NpcPreview"
+	folder.Parent = workspace
+	local center = hrp.Position
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local floorY = center.Y - (hum and hum.HipHeight or 2) - hrp.Size.Y / 2
+	local list = {}
+	local keys = {}
+	for key in pairs(Config.NpcSprites or {}) do
+		table.insert(keys, key)
+	end
+	table.sort(keys)
+	for i, key in ipairs(keys) do
+		local m = Instance.new("Model")
+		m.Name = Config.NpcSprites[key].names[1]
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.Transparency = 1
+		p.Size = Vector3.new(2, 5, 2)
+		p.Parent = m
+		m.PrimaryPart = p
+		m.Parent = folder
+		table.insert(list, { m = m, a = (i - 1) / #keys * math.pi * 2 })
+		if not N.hasSprite(m.Name) then
+			warn("[GF] " .. key .. " 그림 ID가 아직 없어서 미리보기에 안 보입니다")
+		end
+	end
+	local t = 0
+	local conn = RunService.Heartbeat:Connect(function(dt)
+		t += dt
+		for i, e in ipairs(list) do
+			-- 3초 걷고 1.5초 멈추기 반복 (멈춘 모습도 확인)
+			local phase = (t + i) % 4.5
+			if phase < 3 then
+				e.a += dt * 0.6
+			end
+			local pos = center + Vector3.new(math.cos(e.a) * 9, 0, math.sin(e.a) * 9)
+			pos = Vector3.new(pos.X, floorY + 2.5, pos.Z)
+			local tangent = Vector3.new(-math.sin(e.a), 0, math.cos(e.a))
+			e.m:PivotTo(CFrame.lookAt(pos, pos + tangent))
+		end
+	end)
+	preview = { folder = folder, conn = conn }
+end
+
 function N.start()
 	scan(workspace)
 	workspace.DescendantAdded:Connect(function(d)
@@ -148,6 +210,11 @@ function N.start()
 		end
 	end)
 	RunService.RenderStepped:Connect(step)
+	game:GetService("UserInputService").InputBegan:Connect(function(input, processed)
+		if not processed and input.KeyCode == Enum.KeyCode.F3 then
+			togglePreview()
+		end
+	end)
 end
 
 return N
