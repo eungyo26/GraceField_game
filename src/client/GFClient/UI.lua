@@ -214,6 +214,9 @@ function UI.setTense(on)
 	DialogueBox.setTense(on)
 end
 
+---------------------------------------------------------------- 인벤토리 → 피그마 인벤토리(Inventory.lua), I 키로 열기
+UI.inventory = require(script.Parent.Inventory)
+
 ---------------------------------------------------------------- 모달 창 (미니게임·노트 공용)
 function UI.modal(title, size)
 	local f = new("Frame", {

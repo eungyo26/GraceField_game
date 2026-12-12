@@ -234,5 +234,181 @@
   "ui/dlg/dlg_bullet": {
     "hash": "dfbede42f76f6b62e02368bd32132722e79f887b848e8319f35a91f42f3b34d4",
     "id": "81954291112866"
+  },
+  "ui/inv/inv_bg_11": {
+    "hash": "eab16d8e96a9dd204456bbf4d112972623f4c24645d3feb5b6218d3835c69a55",
+    "id": "106422926454403"
+  },
+  "ui/inv/inv_bg_12": {
+    "hash": "ffdd7113196f5b392f3f4e1ea947774a455ae0c2d1e0a753d5d4b4df6397836a",
+    "id": "114196211111824"
+  },
+  "ui/inv/inv_bg_13": {
+    "hash": "e32b74f8696189871d9a15ba1c089ca450f473bdbf8f91e721bc36d53cf766cb",
+    "id": "100959030254249"
+  },
+  "ui/inv/inv_bg_14": {
+    "hash": "48e533612f99b41d660e8fb80014717d56eadffb18a6c54c8dc8beac2f4239bd",
+    "id": "131475306771494"
+  },
+  "ui/inv/inv_bg_21": {
+    "hash": "223874a145c8a3598d150cfe55e5a10da0e9cda7840adf71cdd075f9e95b6381",
+    "id": "122207234933093"
+  },
+  "ui/inv/inv_bg_22": {
+    "hash": "a85df282bff7bc14499e89bb9b218fba763fa0ab2733d1c2e9c24cbcc6c1a751",
+    "id": "131606568359834"
+  },
+  "ui/inv/inv_bg_23": {
+    "hash": "570beb6ecfac63501e7189250f763f7bdc3e4957509ecefb858368cd2d5e6d8c",
+    "id": "118641977728141"
+  },
+  "ui/inv/inv_bg_24": {
+    "hash": "17168a00e3e92c81ee6fb38ebece4ce4c54713fee74e1cadcc541222cf61dbd7",
+    "id": "129327777706853"
+  },
+  "ui/inv/inv_bg_31": {
+    "hash": "17da0bf048c8674e112654eaa55b05466dea9544f1c70436145f9f1ce2fd4623",
+    "id": "72852323316289"
+  },
+  "ui/inv/inv_bg_32": {
+    "hash": "b50c692ae5798117563c1aefece8412860d60ace7fb4ac9fc004aca80e3dcb12",
+    "id": "71278235936216"
+  },
+  "ui/inv/inv_bg_33": {
+    "hash": "3adb89af47abe9c8896854c79819789ca248de4096c3f8d6aac615bd05bcf9af",
+    "id": "84872789495317"
+  },
+  "ui/inv/inv_bg_34": {
+    "hash": "5b5bdad7fee36dd65305ffcea3dffb18b55e1b6b530f5f276f4e740f5d87aee8",
+    "id": "109698806790968"
+  },
+  "ui/inv/inv_popup": {
+    "hash": "5a16835b6e75377599f80d63c0d8a0386212c7389125f24a5a5d5db38890e48a",
+    "id": "70870862329122"
+  },
+  "ui/inv/inv_shortcuts_1": {
+    "hash": "de552e7df9d7a3d316bd2e3ea6f7b4354f6d56a83aa83d3927b87834eef6d2c4",
+    "id": "105729357730187"
+  },
+  "ui/inv/inv_shortcuts_2": {
+    "hash": "4dfb1680a63513f1145b2cd6ed0210d5a4f041748634d8c7d71f6508dae5c1f3",
+    "id": "135350691837335"
+  },
+  "ui/inv/craft_default": {
+    "hash": "36e1e46bc02b51091eb596b8a5bdbee704f2fa4c37e4604c167405bd5b26daab",
+    "id": "81850576283881"
+  },
+  "ui/inv/craft_disabled": {
+    "hash": "48a3f259e6c43fe7aef3b4e9f2fbf6f6c8c2eec8ef2f33071ef923e5b70e4a15",
+    "id": "125291570628747"
+  },
+  "ui/inv/craft_hover": {
+    "hash": "0d2c9c31758e8b5220ceae7accc5c7885cf36e3da6babad8b1127567c848168f",
+    "id": "94094194601290"
+  },
+  "ui/inv/craft_pressed": {
+    "hash": "c904193f75c826baa94383f37bb42316416ba4b274f5c8f74abf634a34015006",
+    "id": "107581800216292"
+  },
+  "ui/inv/item_boat": {
+    "hash": "b3c00cd86b08aff06c0c7b1f7ad73a315e1d6c4b6f3b1d410687d058628062b4",
+    "id": "96387430404223"
+  },
+  "ui/inv/item_milk": {
+    "hash": "d8214ddd23a35d715536d959f673953b17951fe08a3867434e7e52e091424721",
+    "id": "134964627372418"
+  },
+  "ui/inv/item_note": {
+    "hash": "9cd39016d73261fde5ec783443a044c0e8276a3bccb533c2cff05d8391747774",
+    "id": "111468856579901"
+  },
+  "ui/inv/item_scissors": {
+    "hash": "7a4ba532e45a84759af84635e8a8e4e122b99ed44f3be1cffb83d15d64f5fcd4",
+    "id": "77019708910108"
+  },
+  "ui/inv/item_straw": {
+    "hash": "a478ba2eadd78e3d14249176eb60b55fd41095c96b534c124e08f0e23193eddc",
+    "id": "81634732746541"
+  },
+  "ui/inv/item_twigs": {
+    "hash": "8189a91b5847a092bc41b9c0ef5e7861518791b3429c201a11852095d5471a6d",
+    "id": "112731930208619"
+  },
+  "ui/inv/material_enough": {
+    "hash": "806a925795182ffe75fdccf4a4ab3ec68f1ae1d221dc3eb09555a590c27a7f6e",
+    "id": "95872518660672"
+  },
+  "ui/inv/material_short": {
+    "hash": "ba0ee7285a002a32e4851142d352ffbfb3f1ef7a9c610d714316b128523279c3",
+    "id": "137262116938835"
+  },
+  "ui/inv/recipe_default": {
+    "hash": "c490a7fd2b16e7f0d7279fcf07411b9574dd1f5641c356f581a5bceef39235ff",
+    "id": "72941246379370"
+  },
+  "ui/inv/recipe_hover": {
+    "hash": "7edf71a600cfaf6211a01f1555adc114967552d8675cb4146d7d7d945f6bf470",
+    "id": "89938560590727"
+  },
+  "ui/inv/recipe_locked": {
+    "hash": "f35acea1c5463323e80c9fb36078a7fe64e1e20b067ebe453300012b4d78c70b",
+    "id": "75096723210124"
+  },
+  "ui/inv/recipe_selected": {
+    "hash": "d2cf61211974c9ee1b605cab4154731f92d3fb6d8efcdc84fe5e7f4583c0d83b",
+    "id": "124770772313728"
+  },
+  "ui/inv/slot_empty": {
+    "hash": "bd509de6ceb2807e147bfb406f1b86ad76bf97b90741d0d806224a0499e43b5a",
+    "id": "134478163207344"
+  },
+  "ui/inv/slot_filled": {
+    "hash": "4b7996ee6ccb7af6d3b919b6732e961b24d9829145e8e59718c141a0fa3157be",
+    "id": "74348305719038"
+  },
+  "ui/inv/slot_hover": {
+    "hash": "6a0af521adf5d51996da8febd29e114cbd4e86dc4c391c84e2b5e4551624ac32",
+    "id": "137332973465073"
+  },
+  "ui/inv/slot_locked": {
+    "hash": "60432e8660e39a1b3ca3e7066d2641fa6a7d1f35cea2e9ddda436f4a3315aec9",
+    "id": "138016813761583"
+  },
+  "ui/inv/span2x1": {
+    "hash": "2edfca8e3cfb112aa153612d8faa40b6ca84683c26df506d293f91e17a11fdac",
+    "id": "126151820045439"
+  },
+  "ui/inv/tab_all_default": {
+    "hash": "57c26a17e0e65edd3d7edb3978677290e703b9bdeff25ffa89e872a7ff4e99e1",
+    "id": "72660038732214"
+  },
+  "ui/inv/tab_all_selected": {
+    "hash": "96e920e0f2a1fbaf0afc4bff75ab2c117a40cda3f2c39ac507370e3cf4164e62",
+    "id": "89371687852242"
+  },
+  "ui/inv/tab_clue_default": {
+    "hash": "ca1eb6724c9b63bf01c0ea817a8415af7cb71b91a8b1abf8b208d895fdeb1511",
+    "id": "117928483173937"
+  },
+  "ui/inv/tab_clue_selected": {
+    "hash": "0ade1d86e669d34dae5e8af5d13acb0e3af937380d307f9aff0a35a6adc8041d",
+    "id": "126788927475281"
+  },
+  "ui/inv/tab_material_default": {
+    "hash": "abc82853517c9a248fd4d3f1e6f74178187f6914eb66684689dc5b949759200c",
+    "id": "128727543922162"
+  },
+  "ui/inv/tab_material_selected": {
+    "hash": "9e5b16c7d9a732aa0ddeb1ec7a912eaeeb82854bdf4cc5136d4f603682203647",
+    "id": "74021075437698"
+  },
+  "ui/inv/tab_tool_default": {
+    "hash": "5b6c53d6a9646b0024b5fb98c8bc57ab92dde2eb90f22c676cc55acd232128e5",
+    "id": "93611512447408"
+  },
+  "ui/inv/tab_tool_selected": {
+    "hash": "347be5fc23dcaf664924154b3eeb0fa41ab377a7cf3fac7596f523f2d8c3cc50",
+    "id": "89665714881180"
   }
 }
