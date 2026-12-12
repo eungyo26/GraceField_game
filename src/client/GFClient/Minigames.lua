@@ -145,6 +145,8 @@ function MG.exam()
 	local L = s.labels
 	local banner = s:group({ 40, 140, 207, 108 }) -- 마마의 시작 안내 (잠시 뒤 사라짐)
 	s:setText(L[4], "남은 시간") -- '임시값' 표시는 hideExamples가 숨겨서 다시 씀
+	L[7].Size = UDim2.fromOffset(600, L[7].Size.Y.Offset) -- '· 문제 n / N'을 붙여도 한 줄로
+	L[7].TextWrapped = false
 	local RESULT = { L[16], L[21], L[26] } -- 줄 1~3 결과 숫자
 	for _, l in ipairs(RESULT) do -- 두 자리 수도 들어가게 가운데 맞춤으로 넓힘
 		local cx = l.Position.X.Offset + l.Size.X.Offset / 2
@@ -221,6 +223,7 @@ function MG.exam()
 		end
 	end)
 	local pop = EscStack.push(function() end)
+	UI.hud.setHidden(true) -- 시험지 화면에 장소 칩·남은 시간이 따로 있음
 	puzzle = makePuzzle()
 	render()
 	s:show(0.25)
@@ -235,6 +238,7 @@ function MG.exam()
 	end
 	keyConn:Disconnect()
 	pop()
+	UI.hud.setHidden(false)
 	if not done then -- 시간 종료: 지금 문제와 남은 문제는 미응답(오답)
 		if picked == nil then
 			unanswered += 1

@@ -429,6 +429,11 @@ function HUD.setDialogueOpen(isOpen)
 	BL.Visible = not isOpen
 end
 
+-- 자체 장소 칩·타이머가 있는 전체 화면(시험지 등)이 떠 있는 동안 HUD 전체를 숨김
+function HUD.setHidden(hidden)
+	gui.Enabled = not hidden
+end
+
 HUD.setDDay(UIcfg.DDay or 12)
 HUD.setScene("S01")
 relayout()
