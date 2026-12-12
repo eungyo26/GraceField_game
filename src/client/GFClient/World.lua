@@ -17,7 +17,62 @@ local root = workspace:FindFirstChild("GF")
 local placeholderCount = 0
 
 -- 배치 도구로 찍어서 붙여넣은 GF_Placed 폴더들을 GF 안으로 합친다 (이 클라이언트에서만)
+-- StreamingEnabled 라서 멀리 있는 파트는 시작할 때 아직 없다 → 나중에 들어오는 것도 계속 합친다
+-- (GF_Placed 를 ModelStreamingMode=Persistent 인 Model 로 두면 처음부터 다 들어온다)
 local function mergePlaced()
+	local Config = require(script.Parent.Config)
+	local function getRoot()
+		if not root then
+			root = workspace:FindFirstChild("GF") or Instance.new("Folder")
+			root.Name = "GF"
+			root.Parent = workspace
+		end
+		return root
+	end
+	local function mergeItem(sub, item)
+		local r = getRoot()
+		local dest = r:FindFirstChild(sub.Name)
+		if not dest then
+			dest = Instance.new("Folder")
+			dest.Name = sub.Name
+			dest.Parent = r
+		end
+		local old = dest:FindFirstChild(item.Name)
+		if old and old ~= item then
+			old:Destroy()
+		end
+		if item:IsA("BasePart") and not Config.PlaceMode then
+			item.Transparency = 1
+		end
+		item.Parent = dest
+	end
+	local function watchSub(sub)
+		if not sub:IsA("Folder") then
+			return
+		end
+		for _, item in ipairs(sub:GetChildren()) do
+			mergeItem(sub, item)
+		end
+		sub.ChildAdded:Connect(function(item)
+			task.defer(mergeItem, sub, item)
+		end)
+	end
+	local function watchTop(top)
+		if not ((top:IsA("Folder") or top:IsA("Model")) and top.Name:sub(1, 9) == "GF_Placed") then
+			return
+		end
+		getRoot()
+		for _, sub in ipairs(top:GetChildren()) do
+			watchSub(sub)
+		end
+		top.ChildAdded:Connect(watchSub)
+	end
+	for _, top in ipairs(workspace:GetChildren()) do
+		watchTop(top)
+	end
+	workspace.ChildAdded:Connect(watchTop)
+end
+mergePlaced()
 	local Config = require(script.Parent.Config)
 	for _, top in ipairs(workspace:GetChildren()) do
 		if top:IsA("Folder") and top.Name:sub(1, 9) == "GF_Placed" then
@@ -122,6 +177,19 @@ end
 -- 있으면 반환, 없으면 nil (임시 블록 생성 안 함)
 function World.find(folderName, name)
 	return root and root:FindFirstChild(folderName) and root[folderName]:FindFirstChild(name)
+end
+
+-- 스트리밍으로 늦게 들어오는 지점을 잠깐 기다린다 (없으면 nil)
+function World.waitFind(folderName, name, timeout)
+	local t0 = os.clock()
+	repeat
+		local inst = World.find(folderName, name)
+		if inst then
+			return inst
+		end
+		task.wait(0.2)
+	until os.clock() - t0 > (timeout or 5)
+	return nil
 end
 
 function World.zone(name)

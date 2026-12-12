@@ -70,7 +70,8 @@ end
 local function S01()
 	clock("S01")
 	-- 아침: 공동침실 엠마 침대 옆에서 시작 (S01_Start → S01_Note → 침대 순)
-	local start = World.find("Points", "S01_Start") or World.find("Points", "S01_Note") or World.find("Points", "S11_Bed")
+	-- (스트리밍 때문에 시작 직후엔 지점이 아직 안 들어왔을 수 있어서 잠깐 기다린다)
+	local start = World.waitFind("Points", "S01_Start", 8) or World.find("Points", "S01_Note") or World.find("Points", "S11_Bed")
 	if start then
 		World.teleport(start)
 	end
