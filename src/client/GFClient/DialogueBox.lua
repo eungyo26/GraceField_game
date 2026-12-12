@@ -189,6 +189,37 @@ local PORTRAIT = { -- 이름 앞부분 → 그림 키, 원본 크기
 local P_SCALE = 0.78 -- 그림 크기 (원본 대비)
 local P_SLOTS = { 470, 1450 } -- 그림 가운데 x
 local DIM = Color3.fromRGB(120, 120, 120) -- 피그마 inactive 버전과 비슷한 어둡기
+-- 바로 앞에서 말하지 않으면(멀리서 부르는 목소리 등) 그림을 안 띄움:
+--   대본 줄에 far = true 를 넣거나, 맵에 그 NPC 모델이 있고 엠마와 NEAR_STUDS보다 멀면 숨김
+local NEAR_STUDS = 20
+local NPC_MODEL_NAMES = {
+	mama = { "Mama", "마마", "Isabella", "이자벨라" },
+	norman = { "Norman", "노먼" },
+	leo = { "Leo", "레오" },
+	rea = { "Rea", "Lea", "레아" },
+	phil = { "Phil", "필" },
+}
+local function isFar(key)
+	local char = Players.LocalPlayer.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hrp then
+		return false
+	end
+	local names = {}
+	for _, n in ipairs(NPC_MODEL_NAMES[key] or {}) do
+		names[n] = true
+	end
+	local nearest
+	for _, m in ipairs(workspace:GetDescendants()) do
+		if names[m.Name] and m:IsA("Model") and m ~= char then
+			local d = (m:GetPivot().Position - hrp.Position).Magnitude
+			if not nearest or d < nearest then
+				nearest = d
+			end
+		end
+	end
+	return nearest ~= nil and nearest > NEAR_STUDS -- 모델이 없으면 앞에 있다고 봄
+end
 local portraitLayer = new("Frame", {
 	Name = "Portraits",
 	BackgroundTransparency = 1,
@@ -196,6 +227,32 @@ local portraitLayer = new("Frame", {
 	ZIndex = 0, -- 대사 박스 뒤
 }, canvas)
 local cast = {} -- { key=, img=, slot= }
+-- 그림이 떠 있는 동안 뒤 배경(3D 화면)을 흐리게. BlurEffect는 GUI는 안 흐림
+local BLUR_SIZE = 14
+local blur = workspace.CurrentCamera:FindFirstChild("GF_DialogueBlur") or new("BlurEffect", {
+	Name = "GF_DialogueBlur",
+	Size = 0,
+	Enabled = false,
+}, workspace.CurrentCamera)
+local blurOn = false
+local function setBlur(on)
+	if blurOn == on then
+		return
+	end
+	blurOn = on
+	if on then
+		blur.Enabled = true
+	end
+	local tw = TweenService:Create(blur, TweenInfo.new(0.25, Enum.EasingStyle.Quad), { Size = on and BLUR_SIZE or 0 })
+	tw:Play()
+	if not on then
+		tw.Completed:Connect(function()
+			if not blurOn then
+				blur.Enabled = false
+			end
+		end)
+	end
+end
 local function portraitFor(name)
 	for _, p in ipairs(PORTRAIT) do
 		if name:find(p[1]) then
@@ -208,9 +265,13 @@ local function clearCast()
 		c.img:Destroy()
 	end
 	cast = {}
+	setBlur(false)
 end
-local function updateCast(name)
+local function updateCast(name, far)
 	local p = portraitFor(name)
+	if p and (far or isFar(p[2])) then
+		p = nil -- 그림 없이 (다른 NPC 그림은 어둡게)
+	end
 	local active
 	if p then
 		for _, c in ipairs(cast) do
@@ -257,11 +318,12 @@ local function updateCast(name)
 		TweenService:Create(c.img, TweenInfo.new(0.15), { ImageColor3 = on and Color3.new(1, 1, 1) or DIM }):Play()
 		c.img.ZIndex = on and 1 or 0
 	end
+	setBlur(#cast > 0)
 end
 
-local function setSpeaker(name)
+local function setSpeaker(name, far)
 	name = name or ""
-	updateCast(name)
+	updateCast(name, far)
 	plate.Visible = name ~= ""
 	if name == "" then
 		return
@@ -321,9 +383,10 @@ end)
 
 ---------------------------------------------------------------- 대사
 -- speaker가 ""/nil이면 지문(명판 없음, 글자 색 옅게)
-function Dialogue.say(speaker, line)
+-- far: 바로 앞에서 말하지 않음 (그림 안 띄움)
+function Dialogue.say(speaker, line, far)
 	open()
-	setSpeaker(speaker)
+	setSpeaker(speaker, far)
 	local narration = speaker == nil or speaker == ""
 	body.TextColor3 = narration and c3("6E5F50") or c3(tense and "241A1F" or "2B2118")
 	body.Text = line
@@ -358,7 +421,7 @@ end
 
 function Dialogue.play(lines)
 	for _, l in ipairs(lines) do
-		Dialogue.say(l[1], l[2])
+		Dialogue.say(l[1], l[2], l.far)
 	end
 	Dialogue.hide()
 end
