@@ -153,7 +153,18 @@ local ddayText = txt(dday, "DDay", "D-12", 18, 30, 160, 55, 38, W.Bold, "fff8ea"
 local dayTime = txt(dday, "DayTime", "", 50, 91, 140, 18, 15, W.Medium, "fff8ea")
 
 ---------------------------------------------------------------- 현재 목표 패널
-local obj = img(TR, "Objective", "obj_panel_default", 0, 0, 240, 0, { AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 })
+-- 피그마 표기 "팝업": 목표가 바뀌거나 체크될 때 나타났다가 OBJ_SHOW초 뒤 사라짐. Tab으로 다시 보기.
+local OBJ_SHOW = 6
+local objWrap = new("CanvasGroup", {
+	Name = "ObjectiveWrap",
+	BackgroundTransparency = 1,
+	Size = UDim2.fromOffset(240, 0),
+	AutomaticSize = Enum.AutomaticSize.Y,
+	LayoutOrder = 2,
+	Visible = false,
+	GroupTransparency = 1,
+}, TR)
+local obj = img(objWrap, "Objective", "obj_panel_default", 0, 0, 240, 0, { AutomaticSize = Enum.AutomaticSize.Y })
 slice(obj, sq(24))
 new("UIPadding", {
 	PaddingTop = UDim.new(0, 14),
@@ -173,7 +184,38 @@ title.TextWrapped = true
 title.AutomaticSize = Enum.AutomaticSize.Y
 local steps = frame(obj, "Steps", 208, 0, { LayoutOrder = 3, AutomaticSize = Enum.AutomaticSize.Y })
 list(steps, 6)
-obj.Visible = false
+
+local popId = 0
+local function hasObjective()
+	return title.Text ~= "" or next(stepRows) ~= nil
+end
+local function popObjective()
+	if not hasObjective() then
+		objWrap.Visible = false
+		return
+	end
+	popId += 1
+	local my = popId
+	objWrap.Visible = true
+	TweenService:Create(objWrap, TweenInfo.new(0.25), { GroupTransparency = 0 }):Play()
+	task.delay(OBJ_SHOW, function()
+		if popId ~= my then
+			return
+		end
+		local tw = TweenService:Create(objWrap, TweenInfo.new(0.4), { GroupTransparency = 1 })
+		tw:Play()
+		tw.Completed:Wait()
+		if popId == my then
+			objWrap.Visible = false
+		end
+	end)
+end
+HUD.popObjective = popObjective
+game:GetService("UserInputService").InputBegan:Connect(function(input, processed)
+	if not processed and input.KeyCode == Enum.KeyCode.Tab then
+		popObjective()
+	end
+end)
 
 frame(TR, "Gap", 10, 10, { LayoutOrder = 3 })
 local toastStack = frame(TR, "ToastStack", 0, 0, { LayoutOrder = 4, AutomaticSize = Enum.AutomaticSize.XY })
@@ -289,17 +331,17 @@ function HUD.setObjective(titleText, stepList)
 		styleStep(row, s.done)
 		stepRows[s.id or i] = row
 	end
-	obj.Visible = title.Text ~= "" or #(stepList or {}) > 0
 	flashUpdated()
+	popObjective()
 end
 
 -- 단계는 그대로 두고 제목만 바꿈 (바뀌면 '갱신' 표시 + 목표 갱신 알림)
 function HUD.setTitle(titleText)
 	local changed = title.Text ~= titleText
 	title.Text = titleText or ""
-	obj.Visible = title.Text ~= "" or next(stepRows) ~= nil
 	if changed and title.Text ~= "" then
 		flashUpdated()
+		popObjective()
 		HUD.toast("objective", title.Text, 3)
 	end
 end
@@ -308,6 +350,7 @@ function HUD.check(id, done)
 	local row = stepRows[id]
 	if row then
 		styleStep(row, done ~= false)
+		popObjective()
 	end
 end
 

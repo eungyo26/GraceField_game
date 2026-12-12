@@ -95,21 +95,7 @@ function UI.setObjectiveText(id, label)
 	HUD.setStepText(id, label)
 end
 
----------------------------------------------------------------- 수치 HUD (오른쪽 위)
-local hud = text(gui, { -- 임시 수치 표시 (피그마 HUD와 겹치지 않게 아래 가운데)
-	AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(0.5, 0, 1, -12),
-	Size = UDim2.fromOffset(420, 28),
-	TextXAlignment = Enum.TextXAlignment.Center,
-	TextStrokeTransparency = 0.5,
-	TextSize = 18,
-})
-local function refreshHud()
-	local s = State.stats
-	hud.Text = ("지력 %d · 민첩성 %d · 의심도 %d   [N] 노트"):format(s.intellect, s.agility, s.suspicion)
-end
-State.Changed.Event:Connect(refreshHud)
-refreshHud()
+-- (임시 수치 표시 제거: 피그마 HUD에 없음. 수치는 정보창 UI에서 표시 예정)
 
 ---------------------------------------------------------------- 타이머
 local timerLabel = text(gui, { -- 임시 타이머 (상단 가운데, 피그마 타이머 HUD 적용 전까지)
