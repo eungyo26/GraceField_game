@@ -209,4 +209,16 @@ function Book.close()
 	require(script.Parent.Movement).unlock()
 end
 
+-- M 키: 지도 바로 열기 / 닫기
+game:GetService("UserInputService").InputBegan:Connect(function(input, gp)
+	if gp or input.KeyCode ~= Enum.KeyCode.M then
+		return
+	end
+	if Book.isOpen() then
+		Book.close()
+	else
+		Book.open("지도")
+	end
+end)
+
 return Book
