@@ -69,6 +69,11 @@ end
 ---------------------------------------------------------------- S01
 local function S01()
 	clock("S01")
+	-- 아침: 공동침실 엠마 침대 옆에서 시작 (S01_Note 자리, 없으면 침대)
+	local start = World.find("Points", "S01_Note") or World.find("Points", "S11_Bed")
+	if start then
+		World.teleport(start)
+	end
 	UI.setQuest("[목표] 노트 확인하기", {
 		{ id = "milk", text = "우유팩 30개 채우기" },
 		{ id = "exam", text = "정기 시험 보기" },
