@@ -214,7 +214,7 @@ local function step(dt)
 		s.img.ImageRectSize = Vector2.new(sheet.cell, sheet.cell)
 		s.img.ImageRectOffset = Vector2.new((i % sheet.cols) * sheet.cell, math.floor(i / sheet.cols) * sheet.cell)
 		-- 판자: 발 위치에 세우고 카메라 쪽(수평)을 보게 + 살짝 뒤로 기울임 (엠마와 같은 방식)
-		local bottom = feet + Vector3.new(0, math.abs(math.sin(s.bob)) * (Config.SpriteBob or 0) * 0.6 - (s.sit and (Config.NpcSitDrop or 1.6) or 0), 0)
+		local bottom = feet + Vector3.new(0, math.abs(math.sin(s.bob)) * (Config.SpriteBob or 0) * 0.6 - (s.sit and (Config.NpcSitDrop or 0.9) or 0), 0)
 		local toCam = cam.CFrame.Position - bottom
 		toCam = Vector3.new(toCam.X, 0, toCam.Z)
 		if toCam.Magnitude > 0.01 then
