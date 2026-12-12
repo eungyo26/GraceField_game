@@ -22,5 +22,17 @@
   "characters/emma_walk_right": {
     "hash": "920eed70195500c5821a21077864e5e0635b4e2c8299992c1ca8c1ff794eaef2",
     "id": "129381917825406"
+  },
+  "characters/emma_walk_front": {
+    "hash": "c873178ed91b54f7899a6e10fa8a48e195af25323a292d04f8241165cc72834c",
+    "id": "118260002235788"
+  },
+  "characters/emma_walk_back": {
+    "hash": "c679309f0a35227e25ada9486a781d2a009aac7f1e71c2eab0555c4d396a17c5",
+    "id": "115295360438739"
+  },
+  "characters/emma_hide": {
+    "hash": "de2660a8a21cd208a896129d538620714062c69f3eb4ae0baf2f222c4919796a",
+    "id": "117905803929614"
   }
 }
