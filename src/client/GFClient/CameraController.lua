@@ -161,6 +161,13 @@ local function updateRoofs(r)
 			-- 회전까지 반영한 실제 높이 범위
 			local hy = (math.abs(cf.RightVector.Y) * sz.X + math.abs(cf.UpVector.Y) * sz.Y + math.abs(cf.LookVector.Y) * sz.Z) / 2
 			local bottom, top, center = pos.Y - hy, pos.Y + hy, pos.Y
+			if not indoors then
+				-- 실외: 지붕·위층을 자르지 않음 (건물이 온전히 보이게).
+				-- 캐릭터를 가리는 것만 아래 GetPartsObscuringTarget 에서 반투명 처리
+				if not Config.Camera.OutdoorCutaway then
+					continue
+				end
+			end
 			if roofNamed[part] and (indoors or bottom > footY + h) then
 				-- 이름이 지붕/천장인 것: 실내면 항상 숨김
 				set[part] = 1

@@ -28,6 +28,7 @@ Config.Camera = {
 	WallFade = 1,
 	-- 이름에 이 단어가 들어간 모델/파트는 실내에서 항상 숨김 (지붕 조각이 남을 때 추가)
 	RoofNames = { "roof", "shingle", "ceiling", "attic", "지붕", "천장" },
+	OutdoorCutaway = false, -- true면 실외에서도 머리 위 파트(지붕·위층)를 잘라냄 (예전 방식)
 	IndoorWallRadius = 30, -- 실내일 때 캐릭터에서 카메라 쪽으로 이 거리 안의 벽은 숨김 -- 카메라와 캐릭터 사이 벽 투명도 (1 = 완전히 안 보임)
 }
 
