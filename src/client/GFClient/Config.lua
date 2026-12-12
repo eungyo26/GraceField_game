@@ -145,6 +145,18 @@ Config.ExamSetsIntellect = true -- true면 시험 점수가 지력이 된다 (�
 -- 시간대 (Lighting.ClockTime)
 Config.Clock = { S01 = 7.5, S02 = 8, S03 = 9, S04 = 12, S05 = 14, S06 = 15, S08 = 17.5, S09 = 21, S10 = 23, S11 = 23.5 }
 
+-- 화면 HUD (피그마 공통 HUD). HudScale = 피그마 1920x1080 크기 대비 배율
+Config.UI = {
+	HudScale = 1.5,
+	DDay = 12, -- 임시: 출하까지 남은 날
+	Day = 3, -- 임시: Day 표시
+	-- 임시: 장면별 장소 이름 (시간대 칩에 표시)
+	PlaceByScene = {
+		S01 = "공동침실", S02 = "식당", S03 = "교실", S04 = "숲", S05 = "작업실", S06 = "강가",
+		S07 = "도서관", S08 = "하우스 정문", S09 = "공동침실", S10 = "복도", S11 = "공동침실",
+	},
+}
+
 -- 시간대 분위기 (조명). 장면 → 프리셋
 Config.AtmosphereByScene = { S01 = "Morning", S02 = "Morning", S03 = "Day", S04 = "Day", S05 = "Day", S06 = "Day", S07 = "Day", S08 = "Evening", S09 = "Night", S10 = "Night", S11 = "Night" }
 Config.Atmosphere = {

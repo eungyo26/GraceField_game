@@ -82,5 +82,125 @@
   "characters/norman_walk_right": {
     "hash": "4e8e806d5aa064722088fd85ad069d63c09b0683d1f6cc4762b9a2db9f0abe81",
     "id": "100203602138312"
+  },
+  "ui/hud/hud_dday_bg": {
+    "hash": "a6244b385dc06380375cd8db2ded80aede23367c6af5f040d0d6d41bc914b6f1",
+    "id": "87201366815502"
+  },
+  "ui/hud/hud_stamina_bg": {
+    "hash": "d12eb254ce3b7eaff72091f9c4c9d075a08cccdd5f1e7f55e805d68af51d4c57",
+    "id": "139463805882986"
+  },
+  "ui/hud/hud_slot1_bg": {
+    "hash": "0de58c3dec2cf79097b2fde9e382650e1f4ae9a4d74a667563c64f6583a81d31",
+    "id": "127020972979684"
+  },
+  "ui/hud/hud_slot1_item": {
+    "hash": "65d26318a9728c18d47e6ed87d7854127e7240ba95ff02df3030967442e89dc2",
+    "id": "128380990474918"
+  },
+  "ui/hud/hud_slot2_bg": {
+    "hash": "5bade7216d6cce8b7ef9d47d854cc0d19e522f92e74c449077304fae54617a15",
+    "id": "86400688246740"
+  },
+  "ui/hud/hud_slot2_item": {
+    "hash": "378d4e6e2a2afd10d549ee2f76dcd47732b12341b47028e2978b8dc17a5ec7b4",
+    "id": "106545439065140"
+  },
+  "ui/hud/hud_slot3_bg": {
+    "hash": "956f69e3f12f13838ecc4b8aa3b2f2563d1c469da9aaf5782c121474942905a1",
+    "id": "137167598808049"
+  },
+  "ui/hud/hud_slot3_item": {
+    "hash": "c0aaf957284515b54031c545a178e5cd2d6a90b0411bf1f4532d146ae623c35d",
+    "id": "125187086489383"
+  },
+  "ui/hud/obj_panel_default": {
+    "hash": "4532c7890e085407f4305e4cf1a226015925920adcb02f2488941c98aa8c505f",
+    "id": "125868534080907"
+  },
+  "ui/hud/obj_panel_updated": {
+    "hash": "9e5f16762c36d0ae74e3a26b7b7741934e5d48cebf2da4cec02d7af89e620072",
+    "id": "139900028943837"
+  },
+  "ui/hud/obj_header": {
+    "hash": "587efaefa667703c5eeb54025e0f0df03cc086b072f197326a79e569ff71659c",
+    "id": "135284545032349"
+  },
+  "ui/hud/obj_badge_updated": {
+    "hash": "90a7460a79d96a79eb99897f6d957802d0c70dac9ef69a8dada2f21aba0fcf69",
+    "id": "112742500320437"
+  },
+  "ui/hud/obj_check_done": {
+    "hash": "40fcb0f67ca020e5670c89bc4f36ef306af217504eab94772031f36a8c517163",
+    "id": "89305090044523"
+  },
+  "ui/hud/obj_check_todo": {
+    "hash": "1634619b37c40bc47d64114c102b7d39a137288385d8fac5b16bdd199a5fd96b",
+    "id": "87516592240302"
+  },
+  "ui/hud/toast_objective_panel": {
+    "hash": "dad45f2f09d3d8c9e24466a84926543263d533e7c857c56bec3886ee1b5f266e",
+    "id": "82069122561997"
+  },
+  "ui/hud/toast_objective_deco": {
+    "hash": "fbc7d4add507ac54b935cd4a5975b40bd4c625b50a30eefd7edb337f91cc9cfa",
+    "id": "119746189617908"
+  },
+  "ui/hud/toast_item_panel": {
+    "hash": "42336ab4c98a8e4881d600766a4abcae1756c59b0e37ceea8abe4fa72fb1ef8e",
+    "id": "105029499938442"
+  },
+  "ui/hud/toast_item_deco": {
+    "hash": "01d8c2296aa87a86d03085ae58c0256ec2c3b435dfa930e0f4a7c19ce39da261",
+    "id": "109645239782290"
+  },
+  "ui/hud/toast_denied_panel": {
+    "hash": "778037da7d5ab3186c744ae6649b5dbd5453e0aeadee7fdbbe834725da56da06",
+    "id": "91164160877878"
+  },
+  "ui/hud/toast_denied_deco": {
+    "hash": "58c05f42399e1e97937f4c8973c9586704d586c19041104246c70c3cfaad2e3b",
+    "id": "83716765153575"
+  },
+  "ui/hud/chip_panel": {
+    "hash": "17e65c4c607de76c232707230f00bc4acb6aff2ecb2c68f5aebeac9e30815732",
+    "id": "111583616953109"
+  },
+  "ui/hud/chip_pill_morning": {
+    "hash": "7aaddd5b971baca744dae47e3f3e6c0537d1647d739b30326343be950d9b0867",
+    "id": "86898078845394"
+  },
+  "ui/hud/chip_pill_forenoon": {
+    "hash": "ad90a466106d3ce8f6c4c2518660a00b66ac23adb2e5be95e4fc01fe7a206db7",
+    "id": "113266974021726"
+  },
+  "ui/hud/chip_pill_noon": {
+    "hash": "4db3d685200d91f268c5321aa43e8e712725e762f73a0b6ef55a585c7ca9a9cf",
+    "id": "111948152792609"
+  },
+  "ui/hud/chip_pill_afternoon": {
+    "hash": "85166f3e3d5534479c24b004efe3eddd138450e734afbf884ade949cf3ae9ff6",
+    "id": "72327268954111"
+  },
+  "ui/hud/chip_pill_evening": {
+    "hash": "4d1db5099e2dd730b21c28dc599e1b670e3c07c37582c749a30b0ec4f9e810a0",
+    "id": "103621313945982"
+  },
+  "ui/hud/chip_pill_night": {
+    "hash": "5b70318eb805bab51b52baf279b186547f9e46d06acd70b1a6e92ca518c55ee5",
+    "id": "111729755107870"
+  },
+  "ui/hud/prompt_bubble_panel": {
+    "hash": "f85f009413590e7cb11a35d3c0293f8b285112fbb831769558557db883427dc7",
+    "id": "75504690714451"
+  },
+  "ui/hud/prompt_key_E": {
+    "hash": "81a67354776928037d5ad937eacbca8812fa3ae378b82a35eee016d9b0e93ab2",
+    "id": "82994315461816"
+  },
+  "ui/hud/prompt_pointer": {
+    "hash": "07135793e63b0f123de0a8e3551c1385baa8c4c90664271436f42fdfc4ed64e8",
+    "id": "104061722792175"
   }
 }

@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(script.Parent.Config)
 local State = require(script.Parent.State)
+local HUD = require(script.Parent.HUD) -- 피그마 공통 HUD (목표·스태미나·알림)
 
 local UI = {}
 local FONT = Enum.Font.GothamMedium
@@ -70,64 +71,36 @@ function UI.button(parent, label, props)
 	return b
 end
 
----------------------------------------------------------------- 퀘스트 패널
-local quest = new("Frame", {
-	Position = UDim2.fromOffset(20, 80), -- 왼쪽 위 로블록스 기본 버튼 아래로
-	Size = UDim2.fromOffset(360, 60),
-	AutomaticSize = Enum.AutomaticSize.Y,
-	BackgroundColor3 = BG,
-	BackgroundTransparency = 0.15,
-}, gui)
-corner(quest, 10)
-new("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) }, quest)
-new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, quest)
-local questTitle = text(quest, { Size = UDim2.new(1, 0, 0, 28), TextSize = 24, TextColor3 = GOLD, Text = "", LayoutOrder = 0 })
-local questLines = {}
+---------------------------------------------------------------- 퀘스트 패널 → 피그마 HUD의 '현재 목표' 패널로 표시
+UI.hud = HUD
+local function stripGoal(t)
+	return (tostring(t or ""):gsub("^%[목표%]%s*", ""))
+end
 
--- UI.setQuest("탈출을 준비하자", { {id="note", text="노트 확인하기"}, ... })
+-- UI.setQuest("[목표] 노트 확인하기", { {id="note", text="노트 확인하기"}, ... })
 function UI.setQuest(title, objectives)
-	questTitle.Text = title
-	for _, l in pairs(questLines) do
-		l:Destroy()
-	end
-	questLines = {}
-	for i, o in ipairs(objectives or {}) do
-		local l = text(quest, { Size = UDim2.new(1, 0, 0, 24), Text = "☐ " .. o.text, LayoutOrder = i })
-		l:SetAttribute("Label", o.text)
-		questLines[o.id] = l
-	end
-	quest.Visible = title ~= ""
+	HUD.setObjective(stripGoal(title), objectives)
 end
 
 -- 목록은 그대로 두고 제목(현재 목표)만 바꾸기
 function UI.setQuestTitle(title)
-	questTitle.Text = title
-	quest.Visible = title ~= ""
+	HUD.setTitle(stripGoal(title))
 end
 
 function UI.check(id, done)
-	local l = questLines[id]
-	if l then
-		l.Text = (done == false and "☐ " or "☑ ") .. l:GetAttribute("Label")
-		l.TextColor3 = done == false and Color3.new(1, 1, 1) or Color3.fromRGB(170, 170, 170)
-	end
+	HUD.check(id, done)
 end
 
 function UI.setObjectiveText(id, label)
-	local l = questLines[id]
-	if l then
-		l:SetAttribute("Label", label)
-		l.Text = string.sub(l.Text, 1, 4) .. label -- 체크 표시 유지
-		l.Text = (l.Text:find("☑") and "☑ " or "☐ ") .. label
-	end
+	HUD.setStepText(id, label)
 end
 
 ---------------------------------------------------------------- 수치 HUD (오른쪽 위)
-local hud = text(gui, {
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -20, 0, 20),
-	Size = UDim2.fromOffset(360, 28),
-	TextXAlignment = Enum.TextXAlignment.Right,
+local hud = text(gui, { -- 임시 수치 표시 (피그마 HUD와 겹치지 않게 아래 가운데)
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -12),
+	Size = UDim2.fromOffset(420, 28),
+	TextXAlignment = Enum.TextXAlignment.Center,
 	TextStrokeTransparency = 0.5,
 	TextSize = 18,
 })
@@ -139,11 +112,11 @@ State.Changed.Event:Connect(refreshHud)
 refreshHud()
 
 ---------------------------------------------------------------- 타이머
-local timerLabel = text(gui, {
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -20, 0, 52),
+local timerLabel = text(gui, { -- 임시 타이머 (상단 가운데, 피그마 타이머 HUD 적용 전까지)
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 120),
 	Size = UDim2.fromOffset(300, 36),
-	TextXAlignment = Enum.TextXAlignment.Right,
+	TextXAlignment = Enum.TextXAlignment.Center,
 	TextSize = 28,
 	TextStrokeTransparency = 0.4,
 	Visible = false,
@@ -171,6 +144,10 @@ local barHolder = new("Frame", {
 new("UIListLayout", { Padding = UDim.new(0, 6) }, barHolder)
 
 function UI.setBar(name, value, max, visible, color)
+	if name == "스태미나" then -- 피그마 HUD의 스태미나 바 (항상 표시)
+		HUD.setStamina(value, max)
+		return
+	end
 	local b = bars[name]
 	if not b then
 		local f = new("Frame", { Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = BG, BackgroundTransparency = 0.2 }, barHolder)

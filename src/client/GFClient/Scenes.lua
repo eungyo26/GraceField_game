@@ -30,6 +30,7 @@ local function goal(text)
 end
 
 local function clock(scene)
+	UI.hud.setScene(scene)
 	Atmos.set(scene, 2)
 	Sound.bgm((Config.AtmosphereByScene or {})[scene])
 end
@@ -232,6 +233,7 @@ local function S05()
 		pending[id] = nil
 		if id:find("Branch") then
 			State.addItem("branch", 1)
+			UI.hud.toast("item", "나뭇가지 +1", 2.5)
 			if firstBranch then
 				firstBranch = false
 				talk(D.S05_Branch)
@@ -244,9 +246,10 @@ local function S05()
 			State.addItem("milk", Config.Craft.MilkNeeded - State.item("milk"))
 			State.items.straw = State.item("milk")
 			UI.check("milk", true)
-			UI.toast("우유팩 30/30", 2)
+			UI.hud.toast("item", "우유팩 · 빨대 세트 30/30", 2.5)
 		elseif id == "S05_Scissors" then
 			State.addItem("scissors", 1)
+			UI.hud.toast("item", "가위 +1", 2.5)
 			UI.toast("빌려 온 가위를 챙겼다.", 2)
 		end
 	end
