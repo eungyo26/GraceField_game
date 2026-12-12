@@ -70,7 +70,20 @@ class DriveSource:
         return f["mimeType"] == "application/vnd.google-apps.folder"
 
     def read(self, f):
-        return self._get(f"{API}/{f['id']}?alt=media&key={self.key}")
+        # 구글이 '자동 요청'으로 보고 막는 경우가 있어서 천천히, 여러 번 다시 시도
+        import time
+        url = f"{API}/{f['id']}?alt=media&key={self.key}&acknowledgeAbuse=true"
+        for i in range(6):
+            time.sleep(0.4)
+            try:
+                with urllib.request.urlopen(url, timeout=60) as r:
+                    return r.read()
+            except urllib.error.HTTPError as e:
+                if e.code not in (403, 429, 500, 503) or i == 5:
+                    return self._get(url)
+                wait = 5 * (2 ** i)
+                print(f"  {f['name']}: {e.code}, {wait}초 뒤 다시 시도")
+                time.sleep(wait)
 
     def sig(self, f):
         return f.get("md5Checksum", "")
