@@ -17,7 +17,7 @@ GitHub Actions(drive-sync.yml)가 주기적으로 실행 → 바뀐 시트는 up
   DRIVE_FOLDER_ID : 맨 위 폴더 ID (없으면 기본값)
 로컬 테스트: python tools/drive_sync.py --local <같은 구조의 폴더>
 """
-import hashlib, io, json, os, pathlib, sys, urllib.parse, urllib.request
+import hashlib, io, json, os, pathlib, sys, urllib.error, urllib.parse, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "characters"
@@ -35,8 +35,17 @@ class DriveSource:
         self.key = key
 
     def _get(self, url):
-        with urllib.request.urlopen(url, timeout=60) as r:
-            return r.read()
+        try:
+            with urllib.request.urlopen(url, timeout=60) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            body = e.read().decode("utf-8", "replace")[:800]
+            print(f"드라이브 API 오류 {e.code}: {body}")
+            if "has not been used" in body or "disabled" in body:
+                print("→ Google Cloud 콘솔에서 Google Drive API '사용'을 눌렀는지 확인 (켠 직후면 몇 분 기다리기)")
+            elif "API_KEY" in body or "restricted" in body.lower() or "blocked" in body.lower():
+                print("→ API 키 제한 확인: 애플리케이션 제한 '없음', API 제한에 Google Drive API 포함")
+            raise SystemExit(1)
 
     def children(self, fid):
         out, token = [], None
