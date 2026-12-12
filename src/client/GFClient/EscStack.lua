@@ -26,19 +26,21 @@ function EscStack.count()
 	return #stack
 end
 
+-- Esc는 로블록스가 항상 자체 메뉴를 열어서 쓰지 않음 → 닫기는 X, 일시정지는 P
+EscStack.CloseKey = Enum.KeyCode.X
 UserInputService.InputBegan:Connect(function(input)
-	if input.KeyCode ~= Enum.KeyCode.Escape and input.KeyCode ~= Enum.KeyCode.P then
+	if input.KeyCode ~= EscStack.CloseKey and input.KeyCode ~= Enum.KeyCode.P then
 		return
 	end
-	if input.KeyCode == Enum.KeyCode.P and UserInputService:GetFocusedTextBox() then
+	if UserInputService:GetFocusedTextBox() then
 		return
 	end
 	local top = stack[#stack]
 	if top then
-		if input.KeyCode == Enum.KeyCode.Escape then
+		if input.KeyCode == EscStack.CloseKey then
 			task.spawn(top.fn)
 		end
-	elseif EscStack.fallback then
+	elseif input.KeyCode == Enum.KeyCode.P and EscStack.fallback then
 		task.spawn(EscStack.fallback)
 	end
 end)

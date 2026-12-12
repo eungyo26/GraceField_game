@@ -158,6 +158,16 @@ do
 	end
 	img(canvas, "Shortcuts1", "inv_shortcuts_1", 1211.5, 1014, 320, 60, 1)
 	img(canvas, "Shortcuts2", "inv_shortcuts_2", 1531.5, 1014, 320.5, 60, 1)
+	-- 그림 속 'Esc' 키를 X로 덮어씀 (Esc는 로블록스 메뉴 키)
+	local keyCover = new("Frame", {
+		Name = "CloseKeyCover",
+		BackgroundColor3 = c3("fffdf7"),
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(1531.5 + 139, 1014 + 25),
+		Size = UDim2.fromOffset(25, 14),
+		ZIndex = 2,
+	}, canvas)
+	txt(keyCover, "Key", "X", 0, 0, 25, 14, ko(18), W.Bold, "2b2118", { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 })
 end
 
 local BOOK_X, BOOK_Y = 196, 92

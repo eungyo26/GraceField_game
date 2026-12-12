@@ -41,7 +41,7 @@ local function buildInfo(s)
 	info.rows = {}
 	local rowRects = s:rectsNamed("info/QuestRow")
 	for i = 1, 3 do
-		info.rows[i] = s:group(rowRects[i])
+		info.rows[i] = s:group(rowRects[i], true)
 	end
 	-- 완료 칸(제목 '완료' + 행)을 비울 때는 아래쪽 빈 도트 종이를 복사해 덮음 (도트 간격 약 38.6px × 4)
 	info.doneBlank = s:patch({ 1088, 448, 684, 132 }, 0, 155)

@@ -147,8 +147,9 @@ function FigmaScreen.new(key, opts)
 			Name = "Art" .. i,
 			BackgroundTransparency = 1,
 			Image = Config.asset(im[1]),
-			ImageRectOffset = Vector2.new(im[2], im[3]),
-			ImageRectSize = Vector2.new(im[4], im[5]),
+			-- 아틀라스 가장자리 1px은 축소 필터링 때 옆 칸(투명)이 섞여 이음새 줄이 생기므로 안쪽만 사용
+			ImageRectOffset = Vector2.new(im[2] + 1, im[3] + 1),
+			ImageRectSize = Vector2.new(im[4] - 2, im[5] - 2),
 			Position = UDim2.fromOffset(im[6], im[7]),
 			Size = UDim2.fromOffset(im[4] + 1, im[5] + 1), -- 1px 겹쳐서 축소 시 조각 사이 틈(줄) 방지
 			ZIndex = 1,
@@ -167,7 +168,7 @@ function FigmaScreen.new(key, opts)
 			Name = t.n,
 			BackgroundTransparency = 1,
 			RichText = true,
-			Text = t.sk == 1 and ("<s>" .. escape(t.t) .. "</s>") or escape(t.t),
+			Text = t.sk == 1 and ("<s>" .. escape(t.t) .. "</s>") or escape(t.t == "Esc" and "X" or t.t), -- 닫기 키는 X (Esc는 로블록스 메뉴)
 			FontFace = fontFor(t),
 			TextSize = FigmaScreen.textSize(t.s, t.t),
 			TextColor3 = Color3.fromHex(t.c),
@@ -299,10 +300,11 @@ function FigmaScreen:only(rects)
 end
 
 -- 한 영역을 켜고 끄는 묶음. g.set(true/false)
-function FigmaScreen:group(rect)
+-- noBigArt: 영역보다 훨씬 큰 그림 조각(배경 통째)은 빼고 묶음
+function FigmaScreen:group(rect, noBigArt)
 	local members = {}
 	for _, it in ipairs(self.items) do
-		if centerIn(it.box, rect) then
+		if centerIn(it.box, rect) and not (noBigArt and it.box[3] * it.box[4] > rect[3] * rect[4] * 1.5) then
 			table.insert(members, it)
 		end
 	end
@@ -346,8 +348,8 @@ function FigmaScreen:patch(dst, dx, dy)
 			new("ImageLabel", {
 				BackgroundTransparency = 1,
 				Image = Config.asset(im[1]),
-				ImageRectOffset = Vector2.new(im[2] + (x0 - px), im[3] + (y0 - py)),
-				ImageRectSize = Vector2.new(x1 - x0, y1 - y0),
+				ImageRectOffset = Vector2.new(im[2] + (x0 - px) + 1, im[3] + (y0 - py) + 1),
+				ImageRectSize = Vector2.new(x1 - x0 - 2, y1 - y0 - 2),
 				Position = UDim2.fromOffset(x0 - dx, y0 - dy),
 				Size = UDim2.fromOffset(x1 - x0 + 1, y1 - y0 + 1),
 				ZIndex = 1,
