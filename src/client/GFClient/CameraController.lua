@@ -84,7 +84,7 @@ end
 
 local roofNamed = {} -- 이름으로 지붕 판정된 파트
 local treeNamed = {} -- 이름으로 나무·잎 판정된 파트 (실외에서 가까우면 반투명)
-local TREE_KEYS = { "tree", "leaf", "leaves", "bark", "canopy", "bush", "foliage", "나무" }
+local TREE_KEYS = { "tree", "leaf", "leaves", "bark", "canopy", "bush", "foliage", "grove", "oak", "woodland", "나무" }
 local function hasTreeName(d)
 	local x = d
 	for _ = 1, 4 do
