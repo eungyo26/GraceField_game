@@ -31,6 +31,7 @@ jobs:
           ROBLOX_GROUP_ID: ${{ vars.ROBLOX_GROUP_ID }}
         run: python tools/upload_assets.py
       - name: Commit IDs
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
