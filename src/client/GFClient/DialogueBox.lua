@@ -1,0 +1,412 @@
+-- DialogueBox : 피그마 'NPC 대화창 UI' (DLG-01 / DLG-02B) 구현.
+-- 종이 박스(1400x248)는 PNG 3장(이미지 최대 1024px 제한 때문에 가로로 나눔), 대사·명판·선택지는 TextLabel/Frame.
+-- 좌표는 피그마 1920x1080 기준, 화면 크기에 맞춰 UIScale.
+--
+--   DialogueBox.say("노먼", "대사")            -- 타자 효과, 클릭/E/Space로 넘김
+--   DialogueBox.choose({"응", {text="(지력 부족) ...", disabled=true}}, "레이", "…너도 봤지?")
+--   DialogueBox.setTense(true)                 -- 긴장 모드(회색 종이 + 밀랍 봉인)
+--   DialogueBox.hide()
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Config = require(script.Parent.Config)
+local HUD = require(script.Parent.HUD)
+
+local Dialogue = {} -- (대본 데이터는 Dialogue.lua)
+
+local BS = "rbxasset://fonts/families/BuilderSans.json"
+local W = Enum.FontWeight
+local function c3(h)
+	return Color3.fromHex(h)
+end
+local function A(key)
+	return Config.asset("ui/dlg/" .. key)
+end
+local function new(class, props, parent)
+	local o = Instance.new(class)
+	for k, v in pairs(props) do
+		o[k] = v
+	end
+	o.Parent = parent
+	return o
+end
+
+---------------------------------------------------------------- 화면 (1920x1080 캔버스)
+local pg = Players.LocalPlayer:WaitForChild("PlayerGui")
+local old = pg:FindFirstChild("GF_Dialogue")
+if old then
+	old:Destroy()
+end
+local gui = new("ScreenGui", {
+	Name = "GF_Dialogue",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = true,
+	ScreenInsets = Enum.ScreenInsets.None,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	DisplayOrder = 6,
+	Enabled = false,
+}, pg)
+local canvas = new("Frame", {
+	Name = "Canvas",
+	BackgroundTransparency = 1,
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.fromScale(0.5, 1),
+	Size = UDim2.fromOffset(1920, 1080),
+}, gui)
+local uiScale = new("UIScale", {}, canvas)
+local function relayout()
+	local v = gui.AbsoluteSize
+	if v.X > 0 then
+		uiScale.Scale = math.min(v.X / 1920, v.Y / 1080)
+	end
+end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
+
+---------------------------------------------------------------- 대사 박스 (x260, y796, 1400x248)
+local BOX_X, BOX_Y = 260, 796
+local box = new("Frame", {
+	Name = "DialogueBox",
+	BackgroundTransparency = 1,
+	Position = UDim2.fromOffset(BOX_X, BOX_Y),
+	Size = UDim2.fromOffset(1400, 248),
+}, canvas)
+-- 종이 이미지: 그림자·테이프 포함 1452x314, 박스 원점은 이미지의 (22,24)
+local paper = {}
+for i = 1, 3 do
+	paper[i] = new("ImageLabel", {
+		Name = "Paper" .. i,
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(-22 + (i - 1) * 484, -24),
+		Size = UDim2.fromOffset(484, 314),
+		ZIndex = 1,
+	}, box)
+end
+local body = new("TextLabel", {
+	Name = "Body",
+	BackgroundTransparency = 1,
+	Size = UDim2.fromScale(1, 1),
+	FontFace = Font.new(BS, W.Bold),
+	TextSize = 31,
+	LineHeight = 1.25,
+	TextWrapped = true,
+	RichText = true,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextYAlignment = Enum.TextYAlignment.Center,
+	TextColor3 = c3("2B2118"),
+	Text = "",
+	ZIndex = 3,
+}, box)
+new("UIPadding", {
+	PaddingLeft = UDim.new(0, 72),
+	PaddingRight = UDim.new(0, 72),
+	PaddingTop = UDim.new(0, 36),
+	PaddingBottom = UDim.new(0, 36),
+}, body)
+local nextMark = new("ImageLabel", {
+	Name = "NextIndicator",
+	BackgroundTransparency = 1,
+	Image = A("dlg_next"),
+	Position = UDim2.fromOffset(1300, 196),
+	Size = UDim2.fromOffset(36, 36),
+	Visible = false,
+	ZIndex = 4,
+}, box)
+TweenService:Create(
+	nextMark,
+	TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+	{ Position = UDim2.fromOffset(1300, 200) }
+):Play()
+
+---------------------------------------------------------------- 명판 (박스 좌상단 모서리, 박스 왼쪽에서 56px, 위로 28px)
+local SPEAKER = { -- 피그마 dlg/NamePlate 변형: 배경, 테두리, 글자
+	Emma = { "E8913F", "C9752A", "FFFFFF" },
+	Norman = { "DCEAF3", "9FBFD6", "2F4A5E" },
+	Ray = { "2F3A57", "1F2840", "FFFFFF" },
+	Isabella = { "5B4256", "43303F", "FFFFFF" },
+	Child = { "6F9A7A", "557D60", "FFFFFF" },
+}
+local function speakerStyle(name)
+	if name:find("^엠마") then
+		return SPEAKER.Emma
+	elseif name:find("^노먼") then
+		return SPEAKER.Norman
+	elseif name:find("^레이") or name:find("^레아") then
+		return SPEAKER.Ray
+	elseif name:find("^마마") or name:find("^이사벨라") then
+		return SPEAKER.Isabella
+	end
+	return SPEAKER.Child
+end
+local plate = new("Frame", {
+	Name = "NamePlate",
+	Position = UDim2.fromOffset(56, -28),
+	Size = UDim2.fromOffset(0, 51),
+	AutomaticSize = Enum.AutomaticSize.X,
+	ZIndex = 5,
+}, box)
+new("UICorner", { CornerRadius = UDim.new(0, 7) }, plate)
+local plateStroke = new("UIStroke", { Thickness = 1.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, plate)
+new("UIPadding", { PaddingLeft = UDim.new(0, 25), PaddingRight = UDim.new(0, 26) }, plate)
+new("UIListLayout", {
+	FillDirection = Enum.FillDirection.Horizontal,
+	VerticalAlignment = Enum.VerticalAlignment.Center,
+	Padding = UDim.new(0, 8),
+	SortOrder = Enum.SortOrder.LayoutOrder,
+}, plate)
+local dot = new("Frame", { Name = "Dot", Size = UDim2.fromOffset(9, 9), LayoutOrder = 1, ZIndex = 6 }, plate)
+new("UICorner", { CornerRadius = UDim.new(1, 0) }, dot)
+local plateName = new("TextLabel", {
+	Name = "Name",
+	BackgroundTransparency = 1,
+	Size = UDim2.fromOffset(0, 32),
+	AutomaticSize = Enum.AutomaticSize.X,
+	FontFace = Font.new(BS, W.Bold),
+	TextSize = 27,
+	LayoutOrder = 2,
+	ZIndex = 6,
+}, plate)
+
+local function setSpeaker(name)
+	name = name or ""
+	plate.Visible = name ~= ""
+	if name == "" then
+		return
+	end
+	local s = speakerStyle(name)
+	plate.BackgroundColor3 = c3(s[1])
+	plateStroke.Color = c3(s[2])
+	dot.BackgroundColor3 = c3(s[3])
+	plateName.TextColor3 = c3(s[3])
+	plateName.Text = name
+end
+
+---------------------------------------------------------------- 모드 (일상 / 긴장)
+local tense = false
+local function applyMode()
+	local key = tense and "dlg_box_tense_" or "dlg_box_normal_"
+	for i = 1, 3 do
+		paper[i].Image = A(key .. i)
+	end
+end
+function Dialogue.setTense(on)
+	tense = on and true or false
+	applyMode()
+end
+applyMode()
+
+---------------------------------------------------------------- 열기/닫기 (대화 중엔 퀵슬롯·스태미나 숨김)
+local function open()
+	if not gui.Enabled then
+		relayout()
+		gui.Enabled = true
+		if HUD.setDialogueOpen then
+			HUD.setDialogueOpen(true)
+		end
+	end
+end
+function Dialogue.hide()
+	gui.Enabled = false
+	nextMark.Visible = false
+	if HUD.setDialogueOpen then
+		HUD.setDialogueOpen(false)
+	end
+end
+
+---------------------------------------------------------------- 입력
+local advance = Instance.new("BindableEvent")
+local waiting = false
+UserInputService.InputBegan:Connect(function(input)
+	if not waiting then
+		return
+	end
+	local k = input.KeyCode
+	if k == Enum.KeyCode.Space or k == Enum.KeyCode.Return or k == Enum.KeyCode.E or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		advance:Fire()
+	end
+end)
+
+---------------------------------------------------------------- 대사
+-- speaker가 ""/nil이면 지문(명판 없음, 글자 색 옅게)
+function Dialogue.say(speaker, line)
+	open()
+	setSpeaker(speaker)
+	local narration = speaker == nil or speaker == ""
+	body.TextColor3 = narration and c3("6E5F50") or c3(tense and "241A1F" or "2B2118")
+	body.Text = line
+	body.MaxVisibleGraphemes = 0
+	nextMark.Visible = false
+	waiting = true
+	local skipped = false
+	local conn = advance.Event:Connect(function()
+		skipped = true
+	end)
+	local plain = body.ContentText
+	local n = utf8.len(plain) or #plain
+	local perChar = tense and 0.05 or 0.03
+	local i = 0
+	for _, code in utf8.codes(plain) do
+		if skipped then
+			break
+		end
+		i += 1
+		body.MaxVisibleGraphemes = i
+		task.wait((tense and code == 0x2026) and 0.25 or perChar) -- 긴장 모드: '…'에서 잠깐 멈춤
+	end
+	conn:Disconnect()
+	body.MaxVisibleGraphemes = -1
+	nextMark.Visible = true
+	task.wait(0.1)
+	advance.Event:Wait()
+	nextMark.Visible = false
+	waiting = false
+	return n
+end
+
+function Dialogue.play(lines)
+	for _, l in ipairs(lines) do
+		Dialogue.say(l[1], l[2])
+	end
+	Dialogue.hide()
+end
+
+---------------------------------------------------------------- 선택지 (DLG-02B 반투명 패널, 박스 오른쪽 끝에 맞춰 박스 위 28px)
+local BTN = { -- 상태별: 배경, 배경 불투명도, 테두리, 테두리 불투명도, 두께, 왼쪽 막대 색(없으면 숨김)
+	Default = { "2B3D35", 0.80, "FFF8EA", 0.35, 1 },
+	Hover = { "3E5549", 0.88, "E8913F", 1, 1.5, "E8913F" },
+	Pressed = { "1F2D27", 0.92, "E8913F", 1, 1.5, "E8913F" },
+	Selected = { "51704A", 0.85, "CFE3A6", 1, 1.8, "CFE3A6" },
+	Disabled = { "2B3D35", 0.55, "FFF8EA", 0.18, 1 },
+}
+local function styleButton(b, state)
+	local s = BTN[state]
+	b.BackgroundColor3 = c3(s[1])
+	b.BackgroundTransparency = 1 - s[2]
+	b.UIStroke.Color = c3(s[3])
+	b.UIStroke.Transparency = 1 - s[4]
+	b.UIStroke.Thickness = s[5]
+	b.HoverBar.Visible = s[6] ~= nil
+	if s[6] then
+		b.HoverBar.BackgroundColor3 = c3(s[6])
+	end
+	local fade = state == "Disabled" and 0.3 or 0
+	b.Label.TextTransparency = fade
+	b.Bullet.ImageTransparency = fade
+end
+
+-- options: 문자열 또는 { text=, disabled=true }. 고른 번호 반환.
+function Dialogue.choose(options, speaker, prompt, title)
+	open()
+	setSpeaker(speaker)
+	body.TextColor3 = c3(tense and "241A1F" or "2B2118")
+	body.Text = prompt or ""
+	body.MaxVisibleGraphemes = -1
+	nextMark.Visible = false
+
+	local panel = new("Frame", {
+		Name = "ChoicePanel",
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.fromOffset(BOX_X + 1400, BOX_Y - 28),
+		Size = UDim2.fromOffset(506, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = c3("2B3D35"),
+		BackgroundTransparency = 0.28,
+		ZIndex = 10,
+	}, canvas)
+	new("UICorner", { CornerRadius = UDim.new(0, 12) }, panel)
+	new("UIStroke", { Color = c3("FFF8EA"), Transparency = 0.65, Thickness = 1 }, panel)
+	new("UIPadding", {
+		PaddingLeft = UDim.new(0, 23),
+		PaddingRight = UDim.new(0, 23),
+		PaddingTop = UDim.new(0, 27),
+		PaddingBottom = UDim.new(0, 25),
+	}, panel)
+	new("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }, panel)
+	new("TextLabel", {
+		Name = "Title",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 39),
+		FontFace = Font.new(BS, W.Medium),
+		TextSize = 27,
+		TextColor3 = c3("F6C48F"),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = title or "어떻게 대답할까?",
+		LayoutOrder = 0,
+		ZIndex = 11,
+	}, panel)
+
+	local picked = Instance.new("BindableEvent")
+	local buttons = {}
+	for i, opt in ipairs(options) do
+		local text = type(opt) == "table" and opt.text or opt
+		local disabled = type(opt) == "table" and opt.disabled or false
+		local b = new("TextButton", {
+			Name = "Choice" .. i,
+			Text = "",
+			AutoButtonColor = false,
+			Active = not disabled,
+			Size = UDim2.fromOffset(460, 68),
+			LayoutOrder = i,
+			ZIndex = 11,
+		}, panel)
+		new("UICorner", { CornerRadius = UDim.new(0, 8) }, b)
+		new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+		local bar = new("Frame", { Name = "HoverBar", Position = UDim2.fromOffset(15, 19), Size = UDim2.fromOffset(4, 30), ZIndex = 12 }, b)
+		new("UICorner", { CornerRadius = UDim.new(0, 2) }, bar)
+		new("ImageLabel", {
+			Name = "Bullet",
+			BackgroundTransparency = 1,
+			Image = A("dlg_bullet"),
+			Position = UDim2.fromOffset(31, 22),
+			Size = UDim2.fromOffset(24, 24),
+			ZIndex = 12,
+		}, b)
+		new("TextLabel", {
+			Name = "Label",
+			BackgroundTransparency = 1,
+			Position = UDim2.fromOffset(67, 0),
+			Size = UDim2.new(1, -86, 1, 0),
+			FontFace = Font.new(BS, W.Bold),
+			TextSize = 22,
+			TextColor3 = c3("FFFFFF"),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			Text = text,
+			ZIndex = 12,
+		}, b)
+		local state = disabled and "Disabled" or "Default"
+		styleButton(b, state)
+		if not disabled then
+			b.MouseEnter:Connect(function()
+				styleButton(b, "Hover")
+			end)
+			b.MouseLeave:Connect(function()
+				styleButton(b, "Default")
+			end)
+			b.MouseButton1Down:Connect(function()
+				styleButton(b, "Pressed")
+			end)
+			b.Activated:Connect(function()
+				picked:Fire(i)
+			end)
+		end
+		buttons[i] = { button = b, disabled = disabled }
+	end
+	local keyConn = UserInputService.InputBegan:Connect(function(input)
+		local n = input.KeyCode.Value - Enum.KeyCode.One.Value + 1
+		if n >= 1 and n <= #options and not buttons[n].disabled then
+			picked:Fire(n)
+		end
+	end)
+	local i = picked.Event:Wait()
+	keyConn:Disconnect()
+	styleButton(buttons[i].button, "Selected")
+	task.wait(0.2)
+	panel:Destroy()
+	Dialogue.hide()
+	return i
+end
+
+relayout()
+return Dialogue

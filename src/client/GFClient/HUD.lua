@@ -418,6 +418,11 @@ function HUD.toast(kind, message, duration)
 	end)
 end
 
+-- 대화창이 열려 있는 동안 퀵슬롯·스태미나 숨김 (피그마 대화창 구현 노트 9)
+function HUD.setDialogueOpen(isOpen)
+	BL.Visible = not isOpen
+end
+
 HUD.setDDay(UIcfg.DDay or 12)
 HUD.setScene("S01")
 relayout()

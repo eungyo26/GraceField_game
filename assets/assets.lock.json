@@ -202,5 +202,37 @@
   "ui/hud/prompt_pointer": {
     "hash": "07135793e63b0f123de0a8e3551c1385baa8c4c90664271436f42fdfc4ed64e8",
     "id": "104061722792175"
+  },
+  "ui/dlg/dlg_box_normal_1": {
+    "hash": "e04d2e18a5d428cd7e5d03cf9ae45396b04f096b4c79f052c2dff8d1084ed2f3",
+    "id": "109905102205778"
+  },
+  "ui/dlg/dlg_box_normal_2": {
+    "hash": "2788289bc895d202565de1963ec85c53b67b8e904d23d71fc6c9b964aabf9ed3",
+    "id": "84801501506209"
+  },
+  "ui/dlg/dlg_box_normal_3": {
+    "hash": "958f85008d33f173234d25b304be76654e53f4e3f4ae6900af73bf1381386b25",
+    "id": "132832713714259"
+  },
+  "ui/dlg/dlg_box_tense_1": {
+    "hash": "0acb183d2585eaf05bf90a391f0c703c17cc3a87254221729750be5ea24ca29b",
+    "id": "121926354680515"
+  },
+  "ui/dlg/dlg_box_tense_2": {
+    "hash": "cd4cab0a2851d88de5ec45fb78eb9bb41dfe00fc31cfe445c26afcffed349cd4",
+    "id": "107922728846361"
+  },
+  "ui/dlg/dlg_box_tense_3": {
+    "hash": "5cf505e874003f460ec6e57441a401ef03c21fe16a669801035832334fbfa7bf",
+    "id": "114745713932859"
+  },
+  "ui/dlg/dlg_next": {
+    "hash": "2c582ee54833e6e1d744b0dec08c8c1f8afdf50cac65e235cedad51e0246b84f",
+    "id": "104976008289011"
+  },
+  "ui/dlg/dlg_bullet": {
+    "hash": "dfbede42f76f6b62e02368bd32132722e79f887b848e8319f35a91f42f3b34d4",
+    "id": "81954291112866"
   }
 }

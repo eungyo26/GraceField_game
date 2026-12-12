@@ -17,6 +17,7 @@ local GOLD = Color3.fromRGB(214, 178, 110)
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "GF_UI"
+gui.DisplayOrder = 10 -- 페이드·모달이 HUD·대화창 위로
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -185,120 +186,32 @@ function UI.fade(toBlack, t, caption)
 	task.wait(t or 1)
 end
 
----------------------------------------------------------------- 대화창
-local dlg = new("Frame", {
-	AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(0.5, 0, 1, -30),
-	Size = UDim2.fromOffset(900, 170),
-	BackgroundColor3 = PAPER,
-	Visible = false,
-	ZIndex = 10,
-}, gui)
-corner(dlg, 12)
-new("UIStroke", { Color = GOLD, Thickness = 3 }, dlg)
-local nameTag = new("Frame", { Position = UDim2.fromOffset(30, -22), Size = UDim2.fromOffset(180, 40), BackgroundColor3 = BG, ZIndex = 11 }, dlg)
-corner(nameTag, 8)
-local nameLabel = text(nameTag, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 22, TextColor3 = PAPER, ZIndex = 12 })
-local lineLabel = text(dlg, {
-	Position = UDim2.fromOffset(40, 36),
-	Size = UDim2.new(1, -80, 1, -60),
-	TextColor3 = Color3.fromRGB(50, 40, 30),
-	TextSize = 24,
-	TextYAlignment = Enum.TextYAlignment.Top,
-	ZIndex = 11,
-})
-local nextMark = text(dlg, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -20, 1, -10), Size = UDim2.fromOffset(30, 30), Text = "▼", TextColor3 = BG, ZIndex = 11 })
+---------------------------------------------------------------- 대화창 → 피그마 대화창(DialogueBox.lua)
+local DialogueBox = require(script.Parent.DialogueBox)
+UI.dialogue = DialogueBox
 
-local advance = Instance.new("BindableEvent")
-local waitingAdvance = false
-UserInputService.InputBegan:Connect(function(input, gp)
-	if not waitingAdvance then
-		return
-	end
-	local k = input.KeyCode
-	if k == Enum.KeyCode.Space or k == Enum.KeyCode.Return or k == Enum.KeyCode.E or input.UserInputType == Enum.UserInputType.MouseButton1 then
-		advance:Fire()
-	end
-end)
-
--- 한 줄 표시. speaker가 ""이면 지문(이름표 숨김)
+-- 한 줄 표시. speaker가 ""이면 지문(명판 숨김)
 function UI.say(speaker, line)
-	dlg.Visible = true
-	nameTag.Visible = speaker ~= nil and speaker ~= ""
-	nameLabel.Text = speaker or ""
-	lineLabel.TextColor3 = (speaker == nil or speaker == "") and Color3.fromRGB(110, 95, 80) or Color3.fromRGB(50, 40, 30)
-	lineLabel.Text = line
-	lineLabel.MaxVisibleGraphemes = 0
-	nextMark.Visible = false
-	waitingAdvance = true
-	-- 타자 효과 (누르면 즉시 전체 표시)
-	local skipped = false
-	local conn = advance.Event:Connect(function()
-		skipped = true
-	end)
-	local n = utf8.len(line) or #line
-	for i = 1, n do
-		if skipped then
-			break
-		end
-		lineLabel.MaxVisibleGraphemes = i
-		task.wait(0.025)
-	end
-	conn:Disconnect()
-	lineLabel.MaxVisibleGraphemes = -1
-	nextMark.Visible = true
-	task.wait(0.1)
-	advance.Event:Wait()
-	waitingAdvance = false
+	DialogueBox.say(speaker, line)
 end
 
 -- 여러 줄 재생: lines = { {"마마","..."}, {"","지문"} }
 function UI.play(lines)
-	for _, l in ipairs(lines) do
-		UI.say(l[1], l[2])
-	end
-	dlg.Visible = false
+	DialogueBox.play(lines)
 end
 
 function UI.hideDialogue()
-	dlg.Visible = false
+	DialogueBox.hide()
 end
 
--- 선택지: 버튼 목록을 보여주고 고른 번호를 반환
+-- 선택지: 고른 번호 반환. 항목은 문자열 또는 {text=, disabled=true}
 function UI.choose(options, speaker, prompt)
-	dlg.Visible = true
-	nameTag.Visible = speaker ~= nil
-	nameLabel.Text = speaker or ""
-	lineLabel.Text = prompt or ""
-	lineLabel.MaxVisibleGraphemes = -1
-	nextMark.Visible = false
-	local holder = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -220),
-		Size = UDim2.fromOffset(620, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundTransparency = 1,
-		ZIndex = 20,
-	}, gui)
-	new("UIListLayout", { Padding = UDim.new(0, 8) }, holder)
-	local picked = Instance.new("BindableEvent")
-	for i, opt in ipairs(options) do
-		local b = UI.button(holder, ("%d. %s"):format(i, opt), { Size = UDim2.new(1, 0, 0, 48), ZIndex = 21, BackgroundColor3 = BG, TextColor3 = PAPER })
-		b.MouseButton1Click:Connect(function()
-			picked:Fire(i)
-		end)
-	end
-	local keyConn = UserInputService.InputBegan:Connect(function(input)
-		local n = input.KeyCode.Value - Enum.KeyCode.One.Value + 1
-		if n >= 1 and n <= #options then
-			picked:Fire(n)
-		end
-	end)
-	local i = picked.Event:Wait()
-	keyConn:Disconnect()
-	holder:Destroy()
-	dlg.Visible = false
-	return i
+	return DialogueBox.choose(options, speaker, prompt)
+end
+
+-- 긴장 모드 (S10 등)
+function UI.setTense(on)
+	DialogueBox.setTense(on)
 end
 
 ---------------------------------------------------------------- 모달 창 (미니게임·노트 공용)
