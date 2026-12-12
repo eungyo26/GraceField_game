@@ -66,6 +66,9 @@ def write_lua(lock):
 
 
 def main():
+    if not os.environ.get("ROBLOX_API_KEY"):
+        print("ROBLOX_API_KEY가 없어서 업로드를 건너뜁니다 (Studio Asset Manager로 올리고 ID를 AssetIds.lua에 넣어도 됩니다)")
+        return
     lock = json.loads(LOCK.read_text()) if LOCK.exists() else {}
     files = sorted(ASSETS.rglob("*.png"))
     changed = 0
