@@ -34,5 +34,53 @@
   "characters/emma_hide": {
     "hash": "de2660a8a21cd208a896129d538620714062c69f3eb4ae0baf2f222c4919796a",
     "id": "117905803929614"
+  },
+  "characters/mama_walk_front": {
+    "hash": "f82f336329f35f3ed9df764d7980cc0c3581a8c618c92ef551ec3f51e1db6444",
+    "id": "130216921656833"
+  },
+  "characters/mama_walk_back": {
+    "hash": "8425bfc7a2ba8bd757df9ea426a9ffcaae2ad559a51a19cb3ccbccae04f42804",
+    "id": "99115968578738"
+  },
+  "characters/mama_walk_left": {
+    "hash": "46ea999b708112c0d7e58d801522774b0d43dd038ce0cb013ecc73bb535f0997",
+    "id": "74096492845903"
+  },
+  "characters/mama_walk_right": {
+    "hash": "226a742a02b07ebcb9e6ec8c2ada7e8f2cff48503063bbdf9c07d8c466b293ee",
+    "id": "111916106709133"
+  },
+  "characters/leo_walk_front": {
+    "hash": "ae04963c4420a938165732319f676c002e1699e77eb43e42757482f40d429553",
+    "id": "93688124825173"
+  },
+  "characters/leo_walk_back": {
+    "hash": "6f07264532967684c8c1566c0f77c8c5a958190b05f1debfe3a6943a2b863bce",
+    "id": "83851811754489"
+  },
+  "characters/leo_walk_left": {
+    "hash": "e3bfe1a717d6303187e39be7bafe0d48fb09e13cf0bc710c806d9f25d483887a",
+    "id": "121485612755791"
+  },
+  "characters/leo_walk_right": {
+    "hash": "b599b991fe58921aad220983a475f6b48ed4195640ba68a3fcefb7aa17d2cfa0",
+    "id": "71625231024627"
+  },
+  "characters/norman_walk_front": {
+    "hash": "cfe4817f8e56ff0ea3e2be1e847b78770b4051d64443b729c219f373c54766e9",
+    "id": "101598889931266"
+  },
+  "characters/norman_walk_back": {
+    "hash": "9020325afd4bdca44025106680c20fffbe4414e6b5547c836cb189b1492de5fd",
+    "id": "89102594002552"
+  },
+  "characters/norman_walk_left": {
+    "hash": "c72519116acc29839740d6a7c3e83273bf38286d677d515f4427dcae5e057231",
+    "id": "118915198836294"
+  },
+  "characters/norman_walk_right": {
+    "hash": "4e8e806d5aa064722088fd85ad069d63c09b0683d1f6cc4762b9a2db9f0abe81",
+    "id": "100203602138312"
   }
 }
