@@ -47,6 +47,11 @@ local function makeCard(c)
 	return card, img
 end
 
+-- 이 이름에 2D 그림이 설정돼 있는지
+function N.hasSprite(name)
+	return configFor(name) ~= nil
+end
+
 function N.attach(model)
 	if active[model] or not model:IsA("Model") then
 		return

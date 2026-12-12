@@ -91,6 +91,7 @@ local function npcSheets(key)
 	end
 	return t
 end
+Config.RemoveOld3DCharacters = true -- 맵에 있던 3D 사람 모델을 게임 시작 때 지움 (false면 그대로)
 Config.NpcSprites = {
 	Mama = { names = { "Mama", "마마", "Isabella", "이자벨라" }, size = Vector2.new(6.5, 6.5), fps = 9, sheets = npcSheets("mama") },
 	Leo = { names = { "Leo", "레오" }, size = Vector2.new(5, 5), fps = 10, sheets = npcSheets("leo") },

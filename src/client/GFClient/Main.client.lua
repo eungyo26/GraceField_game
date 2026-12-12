@@ -45,6 +45,41 @@ if not okNpc then
 end
 task.wait(1)
 
+-- 맵에 있던 기존 3D 사람 모델 제거 (내 화면에서만, 플레이스 파일은 그대로)
+-- 남기는 것: 플레이어 캐릭터, 2D 그림이 있는 이름(마마·레오·노먼·레아 → 그림으로 바뀜), GF 폴더 안 모델(게임 진행용)
+if Config.RemoveOld3DCharacters ~= false then
+	local NpcSprites = require(GF.NpcSprites)
+	local gfFolder = workspace:FindFirstChild("GF")
+	local removed = 0
+	local function remove3D(m)
+		if not m:IsA("Model") or not m.Parent then
+			return
+		end
+		if not m:FindFirstChildOfClass("Humanoid") then
+			return
+		end
+		if Players:GetPlayerFromCharacter(m) then
+			return
+		end
+		if NpcSprites.hasSprite(m.Name) then
+			return
+		end
+		gfFolder = gfFolder or workspace:FindFirstChild("GF")
+		if gfFolder and m:IsDescendantOf(gfFolder) then
+			return
+		end
+		removed += 1
+		m:Destroy()
+	end
+	for _, d in ipairs(workspace:GetDescendants()) do
+		remove3D(d)
+	end
+	workspace.DescendantAdded:Connect(function(d)
+		task.defer(remove3D, d)
+	end)
+	print("[GF] 기존 3D 캐릭터 " .. removed .. "개 제거")
+end
+
 -- 예전 프로토타입이 맵에 남긴 상호작용 버튼(ProximityPrompt)은 끈다. 우리 것은 이름이 GF_Prompt
 -- 문 열기 같은 맵 기능은 살리고, NPC(사람 모델)에 붙은 대화 버튼만 끈다
 local function muteOldPrompt(d)
