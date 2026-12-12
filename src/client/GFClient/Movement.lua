@@ -22,6 +22,7 @@ local sinceRun = 99
 local facing = "front"
 local idleT = 0
 local frameT = 0
+local crouchT = 0
 local sprite = nil -- ImageLabel
 local spriteGui = nil -- 카드 Part
 local spriteHrp = nil
@@ -173,21 +174,42 @@ local function updateSprite(char, hum, dt)
 		local i = moving and (math.floor(bobT / math.pi * 2 * (a.FramesPerStep or 1)) % n) + 1 or 1
 		img = img[i]
 	end
-	-- 걷기 프레임 시트가 있으면 그걸로 재생
+	-- 시트(한 장에 여러 프레임) 재생
 	local sheets = Config.SpriteSheets and Config.SpriteSheets.Emma
 	local sheet = sheets and sheets[facing]
-	local usingSheet = false
-	if moving and sheet and sheet.image ~= "" then
-		usingSheet = true
-		frameT += dt * ((Config.SpriteFPS or {})[M.mode] or 10)
-		local i = math.floor(frameT) % sheet.count
-		img = sheet.image
-		sprite.ImageRectSize = Vector2.new(sheet.cell, sheet.cell)
-		sprite.ImageRectOffset = Vector2.new((i % sheet.cols) * sheet.cell, math.floor(i / sheet.cols) * sheet.cell)
+	local hideCfg = Config.SpriteHide
+	local hasHide = hideCfg and hideCfg.image ~= ""
+	local usingSheet, usingHide = false, false
+	local function useCell(image, col, row, cell)
+		img = image
+		sprite.ImageRectSize = Vector2.new(cell, cell)
+		sprite.ImageRectOffset = Vector2.new(col * cell, row * cell)
+	end
+	if M.mode == "Crouch" and hasHide then
+		-- 웅크리기: 쪼그려 앉는 4프레임을 한 번 재생하고 마지막 자세 유지 (움직이면 반쯤 앉은 자세)
+		usingHide = true
+		crouchT += dt
+		local frame = math.min(hideCfg.frames - 1, math.floor(crouchT * hideCfg.fps))
+		if moving then
+			frame = math.min(frame, hideCfg.frames - 2)
+		end
+		useCell(hideCfg.image, frame, hideCfg.rows[facing] or 0, hideCfg.cell)
 	else
-		frameT = 0
-		sprite.ImageRectSize = Vector2.zero
-		sprite.ImageRectOffset = Vector2.zero
+		crouchT = 0
+		if moving and sheet and sheet.image ~= "" then
+			usingSheet = true
+			frameT += dt * ((Config.SpriteFPS or {})[M.mode] or 10)
+			local i = math.floor(frameT) % sheet.count
+			useCell(sheet.image, i % sheet.cols, math.floor(i / sheet.cols), sheet.cell)
+		elseif not moving and hasHide then
+			-- 서 있을 때: 웅크리기 시트 첫 칸(선 자세)을 사용 → 걷기 그림과 그림체가 같음
+			frameT = 0
+			useCell(hideCfg.image, 0, hideCfg.rows[facing] or 0, hideCfg.cell)
+		else
+			frameT = 0
+			sprite.ImageRectSize = Vector2.zero
+			sprite.ImageRectOffset = Vector2.zero
+		end
 	end
 	sprite.Image = img
 
@@ -203,7 +225,7 @@ local function updateSprite(char, hum, dt)
 		idleT += dt
 		squash = (math.sin(idleT * 2.5) * 0.5 + 0.5) * (a.Breath or 0.02) -- 숨쉬기
 	end
-	local h = (M.mode == "Crouch" and 0.8 or 1) * (1 - squash)
+	local h = ((M.mode == "Crouch" and not usingHide) and 0.8 or 1) * (1 - squash)
 	local w = 1 + squash * 0.6
 	sprite.Size = UDim2.fromScale(w, h)
 	sprite.Position = UDim2.fromScale((1 - w) / 2, 1 - h)

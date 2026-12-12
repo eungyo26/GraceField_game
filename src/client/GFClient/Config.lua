@@ -55,9 +55,19 @@ Config.Sprites = {
 -- 파일: assets/characters/emma_walk_left.png, emma_walk_right.png (256px x 8프레임, 4열 2행)
 Config.SpriteSheets = {
 	Emma = {
+		front = { image = asset("characters/emma_walk_front", ""), cols = 4, rows = 2, count = 8, cell = 256 },
+		back = { image = asset("characters/emma_walk_back", ""), cols = 4, rows = 2, count = 8, cell = 256 },
 		left = { image = asset("characters/emma_walk_left", "rbxassetid://95511486283814"), cols = 4, rows = 2, count = 8, cell = 256 },
 		right = { image = asset("characters/emma_walk_right", "rbxassetid://129381917825406"), cols = 4, rows = 2, count = 8, cell = 256 },
 	},
+}
+-- 웅크리기(숨기) 시트: 4행(앞·뒤·왼·오) x 4프레임, 첫 칸은 선 자세 (서 있을 때도 사용)
+Config.SpriteHide = {
+	image = asset("characters/emma_hide", ""),
+	cell = 256,
+	frames = 4,
+	fps = 8,
+	rows = { front = 0, back = 1, left = 2, right = 3 },
 }
 Config.SpriteFPS = { Walk = 10, Run = 15, Crouch = 7 }
 Config.SpriteSize = Vector2.new(5, 5) -- studs (가로, 세로)
