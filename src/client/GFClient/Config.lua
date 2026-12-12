@@ -94,6 +94,8 @@ end
 Config.NpcSprites = {
 	Mama = { names = { "Mama", "마마", "Isabella", "이자벨라" }, size = Vector2.new(6.5, 6.5), fps = 9, sheets = npcSheets("mama") },
 	Leo = { names = { "Leo", "레오" }, size = Vector2.new(5, 5), fps = 10, sheets = npcSheets("leo") },
+	Norman = { names = { "Norman", "노먼" }, size = Vector2.new(5, 5), fps = 10, sheets = npcSheets("norman") },
+	Rea = { names = { "Rea", "Lea", "레아" }, size = Vector2.new(5, 5), fps = 10, sheets = npcSheets("rea") },
 }
 
 -- 이동 (문서 S10-1, S10-2)
