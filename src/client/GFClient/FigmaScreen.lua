@@ -150,7 +150,7 @@ function FigmaScreen.new(key, opts)
 			ImageRectOffset = Vector2.new(im[2], im[3]),
 			ImageRectSize = Vector2.new(im[4], im[5]),
 			Position = UDim2.fromOffset(im[6], im[7]),
-			Size = UDim2.fromOffset(im[4], im[5]),
+			Size = UDim2.fromOffset(im[4] + 1, im[5] + 1), -- 1px 겹쳐서 축소 시 조각 사이 틈(줄) 방지
 			ZIndex = 1,
 		}, imgLayer)
 		table.insert(self.items, { inst = art, box = { im[6], im[7], im[4], im[5] }, base = true })
@@ -220,7 +220,7 @@ function FigmaScreen:label(query, nth)
 end
 
 function FigmaScreen:setText(query, value, nth)
-	local l = self:label(query, nth)
+	local l = typeof(query) == "Instance" and query or self:label(query, nth)
 	if not l then
 		warn(("[GF] %s 화면에서 글자 '%s'를 못 찾았어요"):format(self.key, tostring(query)))
 		return nil
@@ -228,7 +228,7 @@ function FigmaScreen:setText(query, value, nth)
 	local i = l:GetAttribute("Index")
 	local t = self.spec.texts[i]
 	value = tostring(value)
-	l.Text = escape(value)
+	l.Text = t.sk == 1 and ("<s>" .. escape(value) .. "</s>") or escape(value)
 	local it = self:_setBase(l, value ~= "")
 	l.Visible = value ~= "" and not (it and (it.cut or it.off))
 	l.TextSize = FigmaScreen.textSize(t.s, value)
@@ -326,6 +326,35 @@ function FigmaScreen:hideExamples(extra)
 		end
 	end
 	return self
+end
+
+-- 그림의 다른 부분(dx, dy만큼 떨어진 곳)을 잘라 dst 위에 덮음. 도트 종이처럼 무늬가 있는 바탕을 지울 때 사용
+-- 돌려받은 패치의 Visible로 켜고 끔
+function FigmaScreen:patch(dst, dx, dy)
+	local holder = new("Frame", {
+		Name = "Patch",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 1,
+	}, self.artLayer)
+	local sx, sy, w, h = dst[1] + dx, dst[2] + dy, dst[3], dst[4]
+	for _, im in ipairs(self.spec.images) do
+		local px, py, pw, ph = im[6], im[7], im[4], im[5]
+		local x0, y0 = math.max(sx, px), math.max(sy, py)
+		local x1, y1 = math.min(sx + w, px + pw), math.min(sy + h, py + ph)
+		if x1 > x0 and y1 > y0 then
+			new("ImageLabel", {
+				BackgroundTransparency = 1,
+				Image = Config.asset(im[1]),
+				ImageRectOffset = Vector2.new(im[2] + (x0 - px), im[3] + (y0 - py)),
+				ImageRectSize = Vector2.new(x1 - x0, y1 - y0),
+				Position = UDim2.fromOffset(x0 - dx, y0 - dy),
+				Size = UDim2.fromOffset(x1 - x0 + 1, y1 - y0 + 1),
+				ZIndex = 1,
+			}, holder)
+		end
+	end
+	return holder
 end
 
 -- 그림에 그려진 예시 상태를 덮는 판

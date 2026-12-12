@@ -39,9 +39,13 @@ local function buildInfo(s)
 	info.sus = s:fill({ 293, 572, 635, 16 }, ORANGE, nil, 8)
 	-- 퀘스트 행 3개 (진행 중 2 · 완료 1)
 	info.rows = {}
+	local rowRects = s:rectsNamed("info/QuestRow")
 	for i = 1, 3 do
-		info.rows[i] = s:group(s:rect("info/QuestRow", i))
+		info.rows[i] = s:group(rowRects[i])
 	end
+	-- 완료 칸(제목 '완료' + 행)을 비울 때는 아래쪽 빈 도트 종이를 복사해 덮음 (도트 간격 약 38.6px × 4)
+	info.doneBlank = s:patch({ 1088, 448, 684, 132 }, 0, 155)
+	info.doneBlank.Visible = false
 end
 
 local function refreshInfo(s)
@@ -95,15 +99,16 @@ local function refreshInfo(s)
 		local d = doing[i]
 		info.rows[i].set(d ~= nil)
 		if d then
-			titles[5 + i].Text = d[1]
-			details[i].Text = d[2]
+			s:setText(titles[5 + i], d[1])
+			s:setText(details[i], d[2])
 		end
 	end
 	local last = done[#done]
 	info.rows[3].set(last ~= nil)
+	info.doneBlank.Visible = last == nil
 	if last then
-		titles[8].Text = last[1]
-		details[3].Text = last[2]
+		s:setText(titles[8], last[1])
+		s:setText(details[3], last[2])
 	end
 	s:setText("진행 중", #doing > 0 and "진행 중" or "")
 	s:setText("완료", last and "완료" or "")

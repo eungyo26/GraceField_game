@@ -47,6 +47,15 @@ local function refresh()
 	screen:setText("Sub", ("DAY X · 준비의 하루 — %s %s"):format(scene, place), 2)
 	local running = TripTimer.state.running
 	notice.set(running)
+	-- 안내 띠는 카드와 같은 그림 조각에 붙어 있어서, 타이머가 안 돌 때는 윗부분을 잘라 숨김
+	local art = screen.artLayer:FindFirstChild("Art1")
+	if art then
+		local cut = running and 0 or 80
+		art.ImageRectOffset = Vector2.new(0, cut)
+		art.ImageRectSize = Vector2.new(583, 637 - cut)
+		art.Position = UDim2.fromOffset(669, 239 + cut)
+		art.Size = UDim2.fromOffset(583, 637 - cut)
+	end
 	if running then
 		local e = TripTimer.elapsed()
 		local s = math.floor(e)
