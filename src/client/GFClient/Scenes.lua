@@ -238,6 +238,25 @@ local function S04()
 end
 
 ---------------------------------------------------------------- S05
+-- 목표 지점을 눈에 보이는 상자로 표시. 반환값을 부르면 다시 숨김
+local function markSpot(name, color)
+	local p = World.find("Points", name)
+	if not p then
+		return function() end
+	end
+	p.Transparency = Config.BranchBoxTransparency or 0.2
+	p.Color = color or Color3.fromRGB(150, 105, 60)
+	p.Material = Enum.Material.Neon
+	local hl = Instance.new("Highlight")
+	hl.FillTransparency = 1
+	hl.OutlineColor = Color3.fromRGB(255, 220, 140)
+	hl.Parent = p
+	return function()
+		p.Transparency = 1
+		hl:Destroy()
+	end
+end
+
 local function S05()
 	clock("S05")
 	goal("보트 재료 모으기")
@@ -250,6 +269,11 @@ local function S05()
 		pending["S05_Milk"] = "우유팩 챙기기"
 	end
 	pending["S05_Scissors"] = "가위 챙기기"
+	local unmark = {}
+	unmark.S05_Scissors = markSpot("S05_Scissors", Color3.fromRGB(120, 170, 220))
+	if pending.S05_Milk then
+		unmark.S05_Milk = markSpot("S05_Milk", Color3.fromRGB(235, 235, 225))
+	end
 
 	-- 나뭇가지 자리를 눈에 보이는 상자로 표시 (주우면 사라짐)
 	local branchBoxes = {}
@@ -276,6 +300,9 @@ local function S05()
 		end
 		local id = I.waitAny(list)
 		pending[id] = nil
+		if unmark[id] then
+			unmark[id]()
+		end
 		if id:find("Branch") then
 			local box = branchBoxes[id]
 			if box then
@@ -314,7 +341,9 @@ local function S05()
 	talk(D.S05_Norman)
 
 	goal("작업대에서 보트 만들기")
+	local unmarkBench = markSpot("S05_Workbench", Color3.fromRGB(230, 180, 80))
 	I.waitFor("S05_Workbench", "만들기")
+	unmarkBench()
 	Movement.lock()
 	Cam.front("Cam_S05")
 	while not MG.craft() do
