@@ -13,6 +13,7 @@ local Placer = {}
 
 -- kind: point(작은 표시), door(문 크기), zone(방 크기 영역), cam(현재 카메라 시점), path(경로 점), hide(숨는 곳), npc(기존 모델 복제)
 local ITEMS = {
+	{ "Points", "S01_Start", "point", "아침 시작 위치 (엠마 침대 옆)" },
 	{ "Points", "S01_Note", "point", "공동침실 엠마 침대 옆 노트" },
 	{ "Points", "S01_Door", "door", "공동침실 문 (문 앞에서 문 쪽 보고)" },
 	{ "Zones", "Z_Bedroom", "zone", "공동침실 영역 (방 가운데)" },
