@@ -100,10 +100,10 @@ Config.RemoveOld3DCharacters = true -- 맵에 있던 3D 사람 모델을 게임 
 -- Points에 "Mama_S02" 처럼 <이름>_<장면> 마커를 찍으면 그 장면에선 거기 나옴 (표보다 우선)
 Config.NpcStaging = {
 	Mama = { S09 = "home", S10 = "free" }, -- S01은 목소리만 (사용자 요청: 시작할 때 안 보이게)
-	Norman = { S01 = "home", S03 = { at = "Norman_S03", facing = "back", sit = true }, S04 = "free", S05 = "S05_Norman", S06 = "S08_Norman", S08 = "S08_Norman", S09 = "home", S11 = "home" },
+	Norman = { S01 = "home", S02 = { at = "Norman_S02", sit = true }, S03 = { at = "Norman_S03", facing = "back", sit = true }, S04 = "free", S05 = "S05_Norman", S06 = "S08_Norman", S08 = "S08_Norman", S09 = "home", S11 = "home" },
 	-- 표 형태: at = 설 자리("home" 또는 Points 이름), wander = 그 주변 반경(스터드), speed = 걷는 속도
-	Leo = { S03 = { at = "Leo_S03", facing = "back", sit = true }, S04 = { at = "S04_Gather", wander = 16, speed = 12 }, S05 = { at = "home", wander = 12, speed = 5 } },
-	Rea = { S03 = { at = "Rea_S03", facing = "back", sit = true }, S04 = { at = "S04_Gather", wander = 16, speed = 13 }, S05 = { at = "home", wander = 12, speed = 5 } },
+	Leo = { S02 = { at = "Leo_S02", sit = true }, S03 = { at = "Leo_S03", facing = "back", sit = true }, S04 = { at = "S04_Gather", wander = 16, speed = 12 }, S05 = { at = "home", wander = 12, speed = 5 } },
+	Rea = { S02 = { at = "Rea_S02", sit = true }, S03 = { at = "Rea_S03", facing = "back", sit = true }, S04 = { at = "S04_Gather", wander = 16, speed = 13 }, S05 = { at = "home", wander = 12, speed = 5 } },
 	Phil = { S04 = "free" }, -- 술래잡기 술래 (미니게임이 움직임)
 }
 
@@ -184,11 +184,14 @@ Config.UI = {
 -- 시간대 분위기 (조명). 장면 → 프리셋
 Config.AtmosphereByScene = { S01 = "Morning", S02 = "Morning", S03 = "Day", S04 = "Day", S05 = "Day", S06 = "Day", S07 = "Day", S08 = "Evening", S09 = "Night", S10 = "Night", S11 = "Night" }
 Config.Atmosphere = {
-	Morning = { Brightness = 2.2, Ambient = Color3.fromRGB(150, 140, 130), OutdoorAmbient = Color3.fromRGB(170, 160, 150), Tint = Color3.fromRGB(255, 246, 232), Saturation = 0.05, Exposure = 0.02 },
-	Day = { Brightness = 2.5, Ambient = Color3.fromRGB(140, 140, 140), OutdoorAmbient = Color3.fromRGB(160, 160, 160), Tint = Color3.fromRGB(255, 255, 255), Saturation = 0, Exposure = 0 },
-	Evening = { Brightness = 1.6, Ambient = Color3.fromRGB(130, 100, 90), OutdoorAmbient = Color3.fromRGB(150, 110, 90), Tint = Color3.fromRGB(255, 215, 180), Saturation = 0.1, Exposure = -0.02 },
-	Night = { Brightness = 0.6, Ambient = Color3.fromRGB(55, 60, 85), OutdoorAmbient = Color3.fromRGB(60, 65, 95), Tint = Color3.fromRGB(190, 200, 255), Saturation = -0.25, Exposure = -0.06 },
+	-- 낮은 따뜻한 햇살 톤 (사용자 요청). Contrast·ColorShift는 그림 같은 느낌용
+	Morning = { Brightness = 2, Ambient = Color3.fromRGB(150, 128, 105), OutdoorAmbient = Color3.fromRGB(175, 148, 118), Tint = Color3.fromRGB(255, 236, 208), Saturation = 0.12, Exposure = 0, Contrast = 0.08, ColorShift = Color3.fromRGB(255, 215, 165) },
+	Day = { Brightness = 2.2, Ambient = Color3.fromRGB(145, 126, 106), OutdoorAmbient = Color3.fromRGB(170, 148, 122), Tint = Color3.fromRGB(255, 240, 215), Saturation = 0.15, Exposure = 0, Contrast = 0.1, ColorShift = Color3.fromRGB(255, 225, 180) },
+	Evening = { Brightness = 1.6, Ambient = Color3.fromRGB(130, 100, 90), OutdoorAmbient = Color3.fromRGB(150, 110, 90), Tint = Color3.fromRGB(255, 215, 180), Saturation = 0.1, Exposure = -0.02, Contrast = 0.08, ColorShift = Color3.fromRGB(255, 180, 130) },
+	Night = { Brightness = 0.6, Ambient = Color3.fromRGB(55, 60, 85), OutdoorAmbient = Color3.fromRGB(60, 65, 95), Tint = Color3.fromRGB(190, 200, 255), Saturation = -0.25, Exposure = -0.06, Contrast = 0.05, ColorShift = Color3.fromRGB(120, 130, 170) },
 }
+-- 공통 조명 느낌. IndoorExposure/IndoorBrightness = 실내(지붕 숨김)일 때 어둡게
+Config.LightingLook = { ShadowSoftness = 0.4, EnvironmentSpecularScale = 0.35, EnvironmentDiffuseScale = 0.6, IndoorExposure = -0.6, IndoorBrightness = 0.6 }
 
 -- 소리 (에셋 받으면 "rbxassetid://숫자" 채우기. 비어 있으면 무음)
 Config.Sounds = {

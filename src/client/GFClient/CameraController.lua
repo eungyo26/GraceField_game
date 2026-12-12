@@ -120,6 +120,7 @@ local function buildPartList()
 end
 
 local roofSet = {}
+local propSize = {} -- 모델 → 크기 (캐시)
 local lastRoofCheck = 0
 
 local function updateRoofs(r)
@@ -146,6 +147,11 @@ local function updateRoofs(r)
 			indoors = true
 			break
 		end
+	end
+	if Cam.indoors ~= indoors then
+		pcall(function()
+			require(script.Parent.Atmosphere).setIndoor(indoors)
+		end)
 	end
 	Cam.indoors = indoors
 	-- 카메라 쪽 방향 (수평)
@@ -212,14 +218,30 @@ local function updateOcclusion(camPos, r)
 		now[part] = v
 	end
 	-- 카메라~캐릭터 사이 벽
-	local targets = { r.Position, r.Position + Vector3.new(0, 2.5, 0) }
+	-- 발·몸·머리 위(2D 그림 꼭대기)까지 검사 → 나무 잎처럼 머리 위를 덮는 것도 잡음
+	local targets = { r.Position, r.Position + Vector3.new(0, 2.5, 0), r.Position + Vector3.new(0, 5, 0), r.Position + Vector3.new(0, 7.5, 0) }
 	local ok, parts = pcall(function()
 		return camera:GetPartsObscuringTarget(targets, { r.Parent })
 	end)
 	if ok and parts then
+		local propFade = Config.Camera.PropFade or 0.75
 		for _, part in ipairs(parts) do
 			if not now[part] and part:IsA("BasePart") and not isCharacterPart(part) then
 				now[part] = Config.Camera.WallFade or 0.85
+				-- 나무·소품처럼 작은 모델은 조각 하나가 아니라 모델 전체를 같이 흐리게 (구멍 난 것처럼 안 보이게)
+				local m = part:FindFirstAncestorWhichIsA("Model")
+				if m and m ~= workspace and not propSize[m] then
+					local ok2, _, size = pcall(m.GetBoundingBox, m)
+					propSize[m] = ok2 and size.Magnitude or math.huge
+				end
+				if m and propSize[m] and propSize[m] < (Config.Camera.PropMaxSize or 60) then
+					for _, d in ipairs(m:GetDescendants()) do
+						if d:IsA("BasePart") and not now[d] then
+							now[d] = propFade
+						end
+					end
+					now[part] = propFade
+				end
 			end
 		end
 	end
