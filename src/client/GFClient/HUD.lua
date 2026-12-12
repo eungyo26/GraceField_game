@@ -185,6 +185,7 @@ title.AutomaticSize = Enum.AutomaticSize.Y
 local steps = frame(obj, "Steps", 208, 0, { LayoutOrder = 3, AutomaticSize = Enum.AutomaticSize.Y })
 list(steps, 6)
 
+local stepRows = {}
 local popId = 0
 local function hasObjective()
 	return title.Text ~= "" or next(stepRows) ~= nil
@@ -295,7 +296,6 @@ function HUD.setScene(scene)
 	end
 end
 
-local stepRows = {}
 local function styleStep(row, done)
 	row.Check.Image = A(done and "obj_check_done" or "obj_check_todo")
 	row.Text.TextColor3 = done and c3("cfe3a6") or c3("ffffff")
