@@ -109,114 +109,119 @@ function MG.meal()
 end
 
 ---------------------------------------------------------------- S03 정기 시험
+-- 피그마 S03-01 '그림 방정식 시험지': 책·사과·클로버 값은 문제마다 무작위, 보기 2×2.
+-- 문제 수는 Config.Exam.Rounds, 전체 제한 시간 Config.Exam.TimeLimit. 미응답은 오답.
 -- 반환: 점수(0~100), { correct, total, unanswered, submitted }
+local function makePuzzle()
+	local rng = Random.new()
+	local book = ({ 6, 8, 10, 12 })[rng:NextInteger(1, 4)]
+	local apple = rng:NextInteger(2, 7)
+	local clover = rng:NextInteger(1, 3)
+	local answer = apple + clover * book
+	-- 흔한 실수로 나오는 값들을 오답 보기로
+	local wrong = { (apple + clover) * book, apple + clover + book, apple + 2 * clover * book, answer + book, answer - clover, answer + 5 }
+	local opts, seen = { answer }, { [answer] = true }
+	for _, w in ipairs(wrong) do
+		if #opts >= 4 then
+			break
+		end
+		if w > 0 and not seen[w] then
+			seen[w] = true
+			table.insert(opts, w)
+		end
+	end
+	for i = #opts, 2, -1 do -- 섞기
+		local j = rng:NextInteger(1, i)
+		opts[i], opts[j] = opts[j], opts[i]
+	end
+	local correct = table.find(opts, answer)
+	return { rows = { 3 * book, book + 2 * apple, apple + 4 * clover }, opts = opts, correct = correct }
+end
+
 function MG.exam()
 	local cfg = Config.Exam
-	local qs = cfg.Questions
-	local answers = {}
-	local idx = 1
+	local rounds = cfg.Rounds or 5
 	local s = fresh("s03_exam", { displayOrder = 7 })
-	local banner = s:group({ 60, 140, 175, 105 })
 	local L = s.labels
-	local NUM, ANS, DOT, TAG = { 8, 10, 13, 15 }, { 9, 11, 14, 16 }, 17, L[12]
-	local numColor = L[8].TextColor3
-	-- 보기 칸·번호 동그라미·문항 점을 다시 그림 (그림 속 '2번 선택' 예시 상태를 덮음)
+	local banner = s:group({ 40, 140, 207, 108 }) -- 마마의 시작 안내 (잠시 뒤 사라짐)
+	s:setText(L[4], "남은 시간") -- '임시값' 표시는 hideExamples가 숨겨서 다시 씀
+	local RESULT = { L[16], L[21], L[26] } -- 줄 1~3 결과 숫자
+	for _, l in ipairs(RESULT) do -- 두 자리 수도 들어가게 가운데 맞춤으로 넓힘
+		local cx = l.Position.X.Offset + l.Size.X.Offset / 2
+		l.Position = UDim2.fromOffset(cx - 50, l.Position.Y.Offset)
+		l.Size = UDim2.fromOffset(100, l.Size.Y.Offset)
+		l.TextXAlignment = Enum.TextXAlignment.Center
+	end
+	local NUM, ANS = { L[32], L[34], L[36], L[38] }, { L[33], L[35], L[37], L[39] }
+	local numColor = NUM[1].TextColor3
+	-- 보기 칸·번호 동그라미를 다시 그려 선택 상태를 표시
 	local optRects, optCover, optCircle = {}, {}, {}
 	for i = 1, 4 do
 		local r = s:rect("AnswerOption · " .. i)
 		optRects[i] = r
-		optCover[i] = s:cover(r, "FFFDF5", 12, "E4D8C0")
-		local nl = L[NUM[i]]
-		local cx = nl.Position.X.Offset + nl.Size.X.Offset / 2
-		local cy = r[2] + r[4] / 2
-		optCircle[i] = s:circle(cx, cy, 40, "FFFFFF", "D9C7A3")
-		nl.Position = UDim2.fromOffset(cx - 20, cy - 20)
-		nl.Size = UDim2.fromOffset(40, 40)
+		optCover[i] = s:cover(r, "FFFDF5", 12, "C9B48C")
+		local cx, cy = r[1] + 43, r[2] + r[4] / 2
+		optCircle[i] = s:circle(cx, cy, 44, "FFFFFF", "2B2118")
+		local nl = NUM[i]
+		nl.Position = UDim2.fromOffset(cx - 22, cy - 22)
+		nl.Size = UDim2.fromOffset(44, 44)
 		nl.TextXAlignment = Enum.TextXAlignment.Center
 		nl.TextYAlignment = Enum.TextYAlignment.Center
 	end
-	local dots = {}
-	for i = 1, 10 do
-		local dl = L[DOT + i - 1]
-		local cx = dl.Position.X.Offset + dl.Size.X.Offset / 2
-		local cy = dl.Position.Y.Offset + dl.Size.Y.Offset / 2
-		dots[i] = s:circle(cx, cy, 32, "FFFFFF", "E4D8C0")
-		dl.Position = UDim2.fromOffset(cx - 16, cy - 16)
-		dl.Size = UDim2.fromOffset(32, 32)
-		dl.TextXAlignment = Enum.TextXAlignment.Center
-		dl.TextYAlignment = Enum.TextYAlignment.Center
-		dl.Visible = i <= #qs
-		dots[i].Visible = i <= #qs
-		if i <= #qs then
-			local b = s:button({ cx - 16, cy - 16, 32, 32 }, function()
-				idx = i
-			end)
-		end
-	end
 
+	local round, picked, puzzle = 1, nil, nil
+	local correct, unanswered = 0, 0
 	local function render()
-		local q = qs[idx]
-		local answered = 0
-		for _ in pairs(answers) do
-			answered += 1
+		s:setText(L[7], ("그레이스 필드 하우스 · 문제 %d / %d"):format(round, rounds))
+		for i = 1, 3 do
+			RESULT[i].Text = tostring(puzzle.rows[i])
 		end
-		s:setText("문제 3 / 10", ("문제 %d / %d"):format(idx, #qs))
-		s:setText("다음 중 가장 큰 수는 무엇일까요?", q.q)
 		for i = 1, 4 do
-			local has = q.a[i] ~= nil
-			local sel = answers[idx] == i
-			L[ANS[i]].Text = q.a[i] or ""
-			L[ANS[i]].Visible = has
-			L[NUM[i]].Visible = has
-			optCover[i].Visible = has
-			optCircle[i].Visible = has
+			local sel = picked == i
+			ANS[i].Text = tostring(puzzle.opts[i])
 			optCover[i].BackgroundColor3 = Color3.fromHex(sel and "FDEBD6" or "FFFDF5")
-			optCover[i].UIStroke.Color = Color3.fromHex(sel and "E8913F" or "E4D8C0")
+			optCover[i].UIStroke.Color = Color3.fromHex(sel and "E8913F" or "C9B48C")
+			optCover[i].UIStroke.Thickness = sel and 2 or 1
 			optCircle[i].BackgroundColor3 = sel and ORANGE or Color3.new(1, 1, 1)
-			L[NUM[i]].TextColor3 = sel and Color3.new(1, 1, 1) or numColor
-			if sel then
-				TAG.Visible = true
-				TAG.Position = UDim2.fromOffset(TAG.Position.X.Offset, optRects[i][2] + (optRects[i][4] - TAG.Size.Y.Offset) / 2)
-			end
+			optCircle[i].UIStroke.Color = sel and ORANGE or Color3.fromHex("2B2118")
+			NUM[i].TextColor3 = sel and Color3.new(1, 1, 1) or numColor
 		end
-		if not answers[idx] then
-			TAG.Visible = false
+		s:setText(L[41], round < rounds and "다음 문제" or "제출하기")
+	end
+	local done, submitted = false, false
+	local function nextRound()
+		if picked == nil then
+			unanswered += 1
+		elseif picked == puzzle.correct then
+			correct += 1
 		end
-		for i = 1, #qs do
-			if i > 10 then
-				break
-			end
-			local col = i == idx and ORANGE or answers[i] and GREEN or Color3.new(1, 1, 1)
-			dots[i].BackgroundColor3 = col
-			L[DOT + i - 1].TextColor3 = (i == idx or answers[i]) and Color3.new(1, 1, 1) or numColor
+		if round >= rounds then
+			done, submitted = true, true
+			return
 		end
+		round += 1
+		picked = nil
+		puzzle = makePuzzle()
+		render()
 	end
 	for i = 1, 4 do
 		s:button(optRects[i], function()
-			if qs[idx].a[i] then
-				answers[idx] = i
-				render()
-			end
+			picked = i
+			render()
 		end)
 	end
-	local done = false
-	s:button("Btn · 제출하기", function()
-		done = true
-	end)
+	s:button("Btn · 제출하기", nextRound)
 	local keyConn = UserInputService.InputBegan:Connect(function(input)
 		local n = input.KeyCode.Value - Enum.KeyCode.One.Value + 1
-		if n >= 1 and n <= 4 and qs[idx].a[n] then
-			answers[idx] = n
-		elseif input.KeyCode == Enum.KeyCode.Right or input.KeyCode == Enum.KeyCode.D then
-			idx = math.min(#qs, idx + 1)
-		elseif input.KeyCode == Enum.KeyCode.Left or input.KeyCode == Enum.KeyCode.A then
-			idx = math.max(1, idx - 1)
+		if n >= 1 and n <= 4 then
+			picked = n
+			render()
 		elseif input.KeyCode == Enum.KeyCode.Return or input.KeyCode == Enum.KeyCode.KeypadEnter then
-			done = true
+			nextRound()
 		end
-		render()
 	end)
 	local pop = EscStack.push(function() end)
+	puzzle = makePuzzle()
 	render()
 	s:show(0.25)
 	task.delay(2.5, function()
@@ -224,27 +229,22 @@ function MG.exam()
 	end)
 
 	local t = cfg.TimeLimit
-	local lastIdx = idx
 	while not done and t > 0 do
 		t -= RunService.Heartbeat:Wait()
-		s:setText("00:20", mmss(math.ceil(t)))
-		if idx ~= lastIdx then
-			lastIdx = idx
-			render()
-		end
+		s:setText(L[5], mmss(math.max(0, math.ceil(t))))
 	end
 	keyConn:Disconnect()
 	pop()
-	local correct, unanswered = 0, 0
-	for i, q in ipairs(qs) do
-		if answers[i] == nil then
+	if not done then -- 시간 종료: 지금 문제와 남은 문제는 미응답(오답)
+		if picked == nil then
 			unanswered += 1
-		elseif answers[i] == q.correct then
-			correct += 1 -- 미응답은 오답
+		elseif picked == puzzle.correct then
+			correct += 1
 		end
+		unanswered += rounds - round
 	end
 	s:destroy()
-	return math.floor(correct / #qs * 100 + 0.5), { correct = correct, total = #qs, unanswered = unanswered, submitted = done }
+	return math.floor(correct / rounds * 100 + 0.5), { correct = correct, total = rounds, unanswered = unanswered, submitted = submitted }
 end
 
 ---------------------------------------------------------------- S04 술래잡기
