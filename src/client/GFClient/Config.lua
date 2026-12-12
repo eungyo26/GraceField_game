@@ -16,6 +16,8 @@ Config.Camera = {
 	-- 2.5D 쿼터뷰: 멀리서 좁은 화각으로 찍어서 원근 왜곡을 줄임 (거의 평행 투영처럼 보이게)
 	Pitch = 28, -- 내려다보는 각도(도). 25~45. 작을수록 옆에서 본 느낌. 클수록 위에서 본 느낌
 	Yaw = 45, -- 대각선 방향(도). 45 = 정석 쿼터뷰
+	OutdoorYaw = 0, -- 실외에서 쓸 방향(도). 0/90/180/270 중 건물 정면이 보이는 값으로. nil이면 실외도 쿼터뷰
+	YawTurnSpeed = 4, -- 실내↔실외 전환 회전 속도
 	Distance = 70, -- 캐릭터와 카메라 거리. 마우스 휠로 MinDistance~MaxDistance 사이 조절
 	MinDistance = 45,
 	MaxDistance = 160,

@@ -10,12 +10,14 @@ local World = require(script.Parent.World)
 local UserInputService = game:GetService("UserInputService")
 
 local Cam = {}
+-- 현재 카메라 방향(도). 실내 = Config.Camera.Yaw(쿼터뷰), 실외 = OutdoorYaw(정면)로 부드럽게 바뀜
+Cam.yaw = Config.Camera.Yaw or 45
 local distance = Config.Camera.Distance or 110
 
 -- Pitch·Yaw·Distance로 카메라 위치(캐릭터 기준) 계산
 function Cam.offset()
 	local c = Config.Camera
-	local p, y = math.rad(c.Pitch or 35), math.rad(c.Yaw or 45)
+	local p, y = math.rad(c.Pitch or 35), math.rad(Cam.yaw or c.Yaw or 45)
 	local horiz = distance * math.cos(p)
 	return Vector3.new(-math.sin(y) * horiz, distance * math.sin(p), math.cos(y) * horiz)
 end
@@ -262,6 +264,14 @@ function Cam.start()
 		if not r then
 			return
 		end
+		-- 실내/실외에 따라 방향 전환 (각도 차이를 -180~180으로 맞춰 짧은 쪽으로 회전)
+		local c = Config.Camera
+		local want = c.Yaw or 45
+		if c.OutdoorYaw and not Cam.indoors then
+			want = c.OutdoorYaw
+		end
+		local diff = (want - Cam.yaw + 180) % 360 - 180
+		Cam.yaw = Cam.yaw + diff * math.clamp(dt * (c.YawTurnSpeed or 4), 0, 1)
 		local goal = override or zoneCamera(r.Position)
 		if not goal then
 			local target = r.Position + Vector3.new(0, (Config.Camera.LookHeight or 2) - 3, 0)
