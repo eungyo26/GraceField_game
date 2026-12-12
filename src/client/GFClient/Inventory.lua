@@ -614,5 +614,60 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 end)
 
+---------------------------------------------------------------- 퀵슬롯 1·2·3 키
+-- 칸에 아이템을 끌어다 놓았으면 그 아이템 안내, 비어 있으면 기본 그림대로:
+-- 1 연필 = 노트, 2 책 = 기록장(정보), 3 랜턴 = 불 켜기/끄기
+local lantern = nil
+local function toggleLantern()
+	local char = game:GetService("Players").LocalPlayer.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hrp then
+		return
+	end
+	if lantern and lantern.Parent then
+		lantern:Destroy()
+		lantern = nil
+		HUD.toast("item", "랜턴을 껐다", 1.5)
+		return
+	end
+	lantern = Instance.new("PointLight")
+	lantern.Name = "GF_Lantern"
+	lantern.Color = Color3.fromRGB(255, 200, 130)
+	lantern.Brightness = 2
+	lantern.Range = 18
+	lantern.Shadows = true
+	lantern.Parent = hrp
+	HUD.toast("item", "랜턴을 켰다", 1.5)
+end
+
+local SLOT_KEYS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3 }
+UserInputService.InputBegan:Connect(function(input, processed)
+	local i = SLOT_KEYS[input.KeyCode]
+	if not i or processed or UserInputService:GetFocusedTextBox() then
+		return
+	end
+	-- 대화·선택지·미니게임·다른 창이 열려 있으면 숫자키는 그쪽 것
+	local EscStack = require(script.Parent.EscStack)
+	if EscStack.count() > 0 or require(script.Parent.Movement).isLocked() or Inventory.isOpen and Inventory.isOpen() then
+		return
+	end
+	local key = quick[i]
+	local it = key and BY_KEY[key]
+	if it then
+		HUD.toast("item", it.name .. " · " .. it.use, 2)
+	elseif i == 1 then
+		require(script.Parent.UI).toggleNote()
+	elseif i == 2 then
+		local Book = require(script.Parent.Book)
+		if Book.isOpen() then
+			Book.close()
+		else
+			Book.open("정보")
+		end
+	elseif i == 3 then
+		toggleLantern()
+	end
+end)
+
 relayout()
 return Inventory

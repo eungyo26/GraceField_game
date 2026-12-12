@@ -289,8 +289,18 @@ local function step(dt)
 	updateSprite(char, hum, dt)
 end
 
+-- 맵 의자(Seat)에 자동으로 앉아 못 움직이는 것 방지 (앉기는 장면 코드가 직접 처리)
+local function noAutoSit(char)
+	local hum = char:WaitForChild("Humanoid", 10)
+	if hum then
+		hum:SetStateEnabled(Enum.HumanoidStateType.Seated, false)
+		hum.Sit = false
+	end
+end
+
 function M.start()
 	player.CharacterAdded:Connect(function(char)
+		task.spawn(noAutoSit, char)
 		if spriteGui then
 			spriteGui:Destroy()
 			spriteGui, sprite = nil, nil
@@ -299,6 +309,7 @@ function M.start()
 	end)
 	if player.Character then
 		setupSprite(player.Character)
+		task.spawn(noAutoSit, player.Character)
 	end
 	RunService.Heartbeat:Connect(step)
 end
