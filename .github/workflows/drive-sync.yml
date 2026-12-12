@@ -1,0 +1,43 @@
+# 구글 드라이브 캐릭터 폴더 → 스프라이트 시트 생성 → Roblox 업로드 → AssetIds.lua 커밋
+# 30분마다 자동 실행 + Actions 탭에서 "Run workflow"로 바로 실행 가능
+# 필요: 저장소 Secrets에 GOOGLE_API_KEY (없으면 조용히 건너뜀), 업로드까지 하려면 ROBLOX_API_KEY + ROBLOX_USER_ID
+name: Sync sprites from Google Drive
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: assets
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow
+      - name: Build sheets from Drive
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          DRIVE_FOLDER_ID: ${{ vars.DRIVE_FOLDER_ID }}
+        run: python tools/drive_sync.py
+      - name: Upload changed images to Roblox
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          ROBLOX_USER_ID: ${{ vars.ROBLOX_USER_ID }}
+          ROBLOX_GROUP_ID: ${{ vars.ROBLOX_GROUP_ID }}
+        run: python tools/upload_assets.py
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets src/client/GFClient/AssetIds.lua
+          git diff --cached --quiet || (git commit -m "Sync sprites from Drive [skip ci]" && git push)
