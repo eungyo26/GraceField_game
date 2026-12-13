@@ -196,12 +196,6 @@ function FigmaScreen.new(key, opts)
 		end
 		table.insert(list, lab)
 	end
-	-- 화면마다 그려진 장소 칩(hud/PlaceChip)은 실제 HUD 칩과 겹치므로 숨김
-	for _, rc in ipairs(spec.rects or {}) do
-		if rc.n == "hud/PlaceChip" then
-			self:group(rc.r).set(false)
-		end
-	end
 	return self
 end
 
@@ -531,6 +525,15 @@ end
 ---------------------------------------------------------------- 보이기
 function FigmaScreen:show(fade)
 	self.visible = true
+	-- 화면에 그려진 장소 칩(hud/PlaceChip) 글자는 지금 HUD 장소·시간대로 맞춤
+	local placeText = script.Parent:GetAttribute("GF_PlaceText")
+	if placeText then
+		for i, t in ipairs(self.spec.texts) do
+			if t.n == "Place" and string.find(t.p, "PlaceChip", 1, true) then
+				self:setText(self.labels[i], placeText)
+			end
+		end
+	end
 	self.relayout()
 	self.gui.Enabled = true
 	if fade then

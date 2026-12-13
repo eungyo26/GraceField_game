@@ -99,6 +99,21 @@ function SceneUI.morningNote()
 	s:setText("Meta", ("%d / %d개"):format(milk, need), 1)
 	s:setText("28", tostring(milk))
 	s:setText("/ 30개", ("/ %d개"):format(need))
+	-- 우유팩을 다 모으면 '우유팩 모으기' 체크 칸에 ✓ 표시
+	if not s._milkCheck then
+		local item = s:rectsNamed("dx/ChecklistItem")[1]
+		if item then
+			local box = s:cover({ item[1] + 24, item[2] + 31, 37, 37 }, "5E9468", 8, "3F5E3A")
+			FigmaScreen.newInstance("TextLabel", {
+				BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "✓", TextScaled = true,
+				Font = Enum.Font.GothamBold, TextColor3 = Color3.new(1, 1, 1), ZIndex = 3,
+			}, box)
+			s._milkCheck = box
+		end
+	end
+	if s._milkCheck then
+		s._milkCheck.Visible = milk >= need
+	end
 	SceneUI.present(s, { "Btn · 닫기 (Esc)" }, "Btn · 닫기 (Esc)")
 end
 

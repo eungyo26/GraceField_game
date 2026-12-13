@@ -282,6 +282,14 @@ function HUD.setPlace(key, placeName)
 	pill.Size = UDim2.fromOffset(PILL_W[key] or 57.5, PILL_H[key] or 27.5)
 	place.Position = UDim2.fromOffset(6 + (PILL_W[key] or 57.5) + 10, 10)
 	place.Text = placeName or ""
+	HUD._placeKey = key
+	HUD._syncPlaceAttr()
+end
+
+local KEY_LABEL = { morning = "아침", forenoon = "오전", noon = "낮", afternoon = "오후", evening = "저녁", night = "밤" }
+function HUD._syncPlaceAttr()
+	local t = KEY_LABEL[HUD._placeKey or ""]
+	script.Parent:SetAttribute("GF_PlaceText", t and (place.Text ~= "" and (place.Text .. " · " .. t) or t) or place.Text)
 end
 
 function HUD.setDDay(n)
@@ -319,6 +327,7 @@ function HUD.setScene(scene)
 	if p then
 		place.Text = p
 	end
+	HUD._syncPlaceAttr()
 end
 
 local function styleStep(row, done)
