@@ -95,6 +95,27 @@ local function applyHour(h)
 			end
 		end
 	end
+	-- 밤에는 엠마 주변에 은은한 빛 (방이 까맣게 안 보이게)
+	local night = 0
+	local hh = h % 24
+	if hh >= 19 or hh < 5 then
+		night = math.clamp((hh >= 19 and (hh - 19) or 1) / 1.5, 0, 1)
+	end
+	local char = game:GetService("Players").LocalPlayer.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if root then
+		local pl = root:FindFirstChild("GF_NightLight")
+		if not pl then
+			pl = Instance.new("PointLight")
+			pl.Name = "GF_NightLight"
+			pl.Color = Color3.fromRGB(255, 225, 180)
+			pl.Shadows = false
+			pl.Parent = root
+		end
+		pl.Range = (Config.NightLight or {}).Range or 22
+		pl.Brightness = night * ((Config.NightLight or {}).Brightness or 1.2)
+		pl.Enabled = night > 0.01
+	end
 	pcall(function()
 		require(script.Parent.HUD).setHour(h)
 	end)
