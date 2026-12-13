@@ -34,6 +34,7 @@ end
 function MG.meal()
 	local cfg = Config.Meal
 	local s = fresh("s02_meal", { displayOrder = 7, dim = false })
+	UI.hud.setHidden(true) -- 화면에 남은 시간·장소 칩이 따로 있어 HUD와 겹침
 	local banner = s:group({ 760, 55, 400, 100 })
 	local tracks = s:rectsNamed("Track")
 	local rows = {}
@@ -46,7 +47,9 @@ function MG.meal()
 		local tr = tracks[i]
 		if n and tr then
 			s:setText("Name", n[1], i)
+			s:cover({ tr[1] + 1, tr[2] + 1, tr[3] - 2, tr[4] - 2 }, "E8DEC6", 8) -- 그림 속 예시 채움을 가림
 			rows[i] = { fill = s:fill(tr, i == 1 and ORANGE or Color3.fromHex("C9BFAE"), nil, 8), value = 0, rate = n[2], name = n[1] }
+			rows[i].fill.set(0)
 		else
 			-- 줄이 남으면 숨김
 			s:setText("Name", "", i)
@@ -133,6 +136,7 @@ function MG.meal()
 	pop()
 	task.wait(0.6)
 	s:destroy()
+	UI.hud.setHidden(false)
 	return result
 end
 
@@ -183,6 +187,13 @@ function MG.exam()
 		l.Position = UDim2.fromOffset(cx - 50, l.Position.Y.Offset)
 		l.Size = UDim2.fromOffset(100, l.Size.Y.Offset)
 		l.TextXAlignment = Enum.TextXAlignment.Center
+	end
+	do -- 4번 줄 '?'를 동그라미 가운데로 (피그마 글자 상자는 위쪽 정렬이라 위로 치우침)
+		local q = L[31]
+		q.Position = UDim2.fromOffset(1309 - 40, 662 - 40)
+		q.Size = UDim2.fromOffset(80, 80)
+		q.TextXAlignment = Enum.TextXAlignment.Center
+		q.TextYAlignment = Enum.TextYAlignment.Center
 	end
 	local NUM, ANS = { L[32], L[34], L[36], L[38] }, { L[33], L[35], L[37], L[39] }
 	local numColor = NUM[1].TextColor3
