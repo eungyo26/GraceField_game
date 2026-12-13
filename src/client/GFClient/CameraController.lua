@@ -295,7 +295,8 @@ local function updateRoofs(r)
 			elseif bottom > footY + h then
 				-- 머리보다 위에서 시작하는 것 (천장, 위층, 지붕)
 				set[part] = 1
-			elseif center > footY + h + (cfg.RoofCenterExtra or 4) then
+			elseif center > footY + h + (cfg.RoofCenterExtra or 4) and not (bottom < footY + h and Vector3.new(dx, 0, dz):Dot(camDir) < 0) then
+				-- (엠마 뒤쪽에 서 있는 높은 벽은 숨기지 않음: 방 뒷벽이 보여야 함)
 				-- 중심이 머리보다 한참 위인 것 (기울어진 지붕·서까래·높은 외벽)
 				set[part] = 1
 			elseif room and not room.corridor and top > footY + 4 and not keepWall(part) then
