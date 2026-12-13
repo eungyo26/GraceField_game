@@ -317,7 +317,20 @@ local function S05()
 	end
 	pending["S05_Scissors"] = "가위 챙기기"
 	local unmark = {}
-	unmark.S05_Scissors = markSpot("S05_Scissors", Color3.fromRGB(120, 170, 220))
+	-- 가위 모델이 맵에 있으면 네모 상자 대신 모델 자체를 은은하게 빛나게
+	local scissorsModel = World.find("ItemVisuals", "S05_Scissors")
+	if scissorsModel then
+		local hl = Instance.new("Highlight")
+		hl.FillTransparency = 0.6
+		hl.FillColor = Color3.fromRGB(255, 220, 140)
+		hl.OutlineColor = Color3.fromRGB(255, 220, 140)
+		hl.Parent = scissorsModel
+		unmark.S05_Scissors = function()
+			hl:Destroy()
+		end
+	else
+		unmark.S05_Scissors = markSpot("S05_Scissors", Color3.fromRGB(120, 170, 220))
+	end
 	if pending.S05_Milk then
 		unmark.S05_Milk = markSpot("S05_Milk", Color3.fromRGB(235, 235, 225))
 	end
