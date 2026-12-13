@@ -369,6 +369,7 @@ local function S05()
 		Cam.front("Cam_S05")
 	end
 	SceneUI.boatDone() -- 피그마 S05-02 완성 카드
+	MG.showBoat(false) -- 강가에 우유팩 보트가 보이게
 	Cam.clear()
 	UI.play(D.S05_Crafted)
 	Movement.unlock()
@@ -382,7 +383,8 @@ end
 local function S06()
 	clock("S06")
 	talk(D.S06)
-	goal("보트를 타고 강 건너기")
+	goal("강가에 있는 보트 타고 강 건너기")
+	MG.showBoat(false)
 	I.waitFor("S06_Boat", "타기", { objectText = "우유팩 보트" })
 	startTimer()
 	Movement.lock()
@@ -438,6 +440,7 @@ end
 ---------------------------------------------------------------- S08
 local function S08()
 	goal("강을 건너 노먼에게 돌아가기")
+	MG.showBoat(true)
 	I.waitFor("S08_Boat", "타기", { objectText = "우유팩 보트" })
 	Movement.lock()
 	MG.boatRide(true, "S08_Landing")

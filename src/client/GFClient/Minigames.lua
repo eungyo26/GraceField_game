@@ -520,6 +520,57 @@ end
 ---------------------------------------------------------------- S06·S08 보트 이동
 -- 경로(GF/BoatPath/B1, B2 ...)를 따라 자동 이동. reverse=true면 거꾸로.
 -- 경로가 없으면 도착 지점(arrivePointName)으로 순간이동.
+-- 우유팩 보트: 보트를 만든 뒤부터 강가(보트 길 첫 점)에 떠 있고, 타고 건너면 건너편 끝에 남음
+-- 맵에 Points/Boat 모델이 있으면 그걸 쓰고, 없으면 간단한 하얀 우유팩 보트를 만듦
+local boatModel = nil
+local function getBoat()
+	if boatModel and boatModel.Parent then
+		return boatModel
+	end
+	local mapBoat = World.find("Points", "Boat")
+	if mapBoat then
+		boatModel = mapBoat
+		return boatModel
+	end
+	local m = Instance.new("Model")
+	m.Name = "GF_MilkBoat"
+	local function part(name, size, offset, color)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+		p.Size = size
+		p.CFrame = CFrame.new(offset)
+		p.Color = color
+		p.Material = Enum.Material.SmoothPlastic
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		p.Parent = m
+		return p
+	end
+	local white, blue = Color3.fromRGB(245, 242, 232), Color3.fromRGB(120, 165, 215)
+	local base = part("Base", Vector3.new(4.5, 0.8, 8), Vector3.new(0, 0, 0), white)
+	part("SideL", Vector3.new(0.5, 1.2, 8), Vector3.new(-2.25, 0.9, 0), blue)
+	part("SideR", Vector3.new(0.5, 1.2, 8), Vector3.new(2.25, 0.9, 0), blue)
+	part("Front", Vector3.new(4.5, 1.2, 0.5), Vector3.new(0, 0.9, -4), blue)
+	part("Back", Vector3.new(4.5, 1.2, 0.5), Vector3.new(0, 0.9, 4), blue)
+	m.PrimaryPart = base
+	m.Parent = workspace
+	boatModel = m
+	return m
+end
+
+-- atEnd = false: 강가(첫 점), true: 건너편(마지막 점)
+function MG.showBoat(atEnd)
+	local path = World.path("BoatPath", "B")
+	if #path < 1 then
+		return
+	end
+	local i = atEnd and #path or 1
+	local j = atEnd and math.max(1, #path - 1) or math.min(#path, 2)
+	local at, toward = path[i], path[j]
+	local look = (toward - at).Magnitude > 0.1 and CFrame.lookAt(at, Vector3.new(toward.X, at.Y, toward.Z)) or CFrame.new(at)
+	getBoat():PivotTo(look)
+end
+
 function MG.boatRide(reverse, arrivePointName)
 	local r = World.root()
 	local path = World.path("BoatPath", "B")
@@ -530,27 +581,20 @@ function MG.boatRide(reverse, arrivePointName)
 		end
 		path = rev
 	end
-	local boat = World.find("Points", "Boat")
-	local tempBoat = nil
-	if not boat and #path >= 2 then
-		-- 보트 모델이 없으면 임시 갈색 판 보트
-		tempBoat = Instance.new("Part")
-		tempBoat.Name = "GF_TempBoat"
-		tempBoat.Anchored, tempBoat.CanCollide, tempBoat.CanQuery = true, false, false
-		tempBoat.Size = Vector3.new(4, 1, 7)
-		tempBoat.Color = Color3.fromRGB(240, 235, 220)
-		tempBoat.Material = Enum.Material.SmoothPlastic
-		tempBoat.Parent = workspace.CurrentCamera
-		boat = tempBoat
-	end
 	if #path < 2 or not r then
 		UI.fade(true, 0.5)
 		World.teleport(World.point(arrivePointName))
 		UI.fade(false, 0.5)
 		return
 	end
+	local boat = getBoat()
+	-- 육지 타는 곳에서 보트로 옮겨 탐 (짧게 어둡게)
+	UI.fade(true, 0.3)
 	r.Anchored = true
 	local pos = path[1]
+	r.CFrame = CFrame.lookAt(pos, Vector3.new(path[2].X, pos.Y, path[2].Z)) + Vector3.new(0, 3, 0)
+	boat:PivotTo(CFrame.lookAt(pos, Vector3.new(path[2].X, pos.Y, path[2].Z)))
+	UI.fade(false, 0.3)
 	for i = 2, #path do
 		local goal = path[i]
 		while (goal - pos).Magnitude > 0.5 do
@@ -559,16 +603,14 @@ function MG.boatRide(reverse, arrivePointName)
 			pos += (goal - pos).Unit * step
 			local look = CFrame.lookAt(pos, Vector3.new(goal.X, pos.Y, goal.Z))
 			r.CFrame = look + Vector3.new(0, 3, 0)
-			if boat then
-				boat:PivotTo(look)
-			end
+			boat:PivotTo(look)
 		end
 	end
+	UI.fade(true, 0.3)
 	r.Anchored = false
-	if tempBoat then
-		tempBoat:Destroy()
-	end
 	World.teleport(World.point(arrivePointName))
+	UI.fade(false, 0.3)
+	-- 보트는 도착한 쪽 물가에 그대로 둠 (돌아올 때 다시 탐)
 end
 
 ---------------------------------------------------------------- S07 책장 추리 (피그마 S07-01)
