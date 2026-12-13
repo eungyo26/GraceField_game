@@ -474,6 +474,11 @@ function HUD.suppressObjective(on)
 	objGap.Size = UDim2.fromOffset(10, on and (Config.UI.SceneHudGap or 150) or 10)
 end
 
+-- D-day 카드 아래쪽 끝(화면 픽셀). 다른 패널을 그 밑에 두려고 씀
+function HUD.ddayBottom()
+	return dday.AbsolutePosition.Y + dday.AbsoluteSize.Y
+end
+
 -- 대화창이 열려 있는 동안 퀵슬롯·스태미나 숨김 (피그마 대화창 구현 노트 9)
 function HUD.setDialogueOpen(isOpen)
 	BL.Visible = not isOpen

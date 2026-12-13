@@ -212,7 +212,8 @@ end
 -- NPC 모델 (없으면 기둥 모양 임시 블록)
 function World.npc(name, displayName)
 	local f = ensureFolder("NPC")
-	local m = f:FindFirstChild(name)
+	-- 진짜 NPC가 스트리밍으로 늦게 들어올 수 있으니 잠깐 기다림 (임시 블록이 생겨 노먼이 둘 되는 문제)
+	local m = World.waitFind("NPC", name, 5)
 	if m then
 		return m
 	end
@@ -231,6 +232,14 @@ function World.npc(name, displayName)
 	model.Parent = f
 	label(p, displayName or name)
 	warn("[World] NPC/" .. name .. " 이(가) 없어 임시 블록을 만들었습니다.")
+	-- 나중에 진짜 NPC가 들어오면 임시 블록은 치움
+	local conn
+	conn = f.ChildAdded:Connect(function(c)
+		if c ~= model and c.Name == name and not c:GetAttribute("GF_Placeholder") then
+			conn:Disconnect()
+			model:Destroy()
+		end
+	end)
 	return model
 end
 

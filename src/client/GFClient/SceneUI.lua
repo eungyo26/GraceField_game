@@ -276,10 +276,28 @@ function SceneUI.collectHud()
 			mark.Visible = done[i]
 		end
 	end
+	-- HUD가 1.5배라 D-day 카드와 겹침 → 패널 위쪽이 카드 밑(+12px)에 오도록 화면을 아래로 밂
+	local function placeBelowDDay()
+		local HUD = require(script.Parent.HUD)
+		local c = s.canvas
+		c.Position = UDim2.fromScale(0.5, 0.5)
+		local sc = s.uiScale and s.uiScale.Scale or 1
+		local panelTop = c.AbsolutePosition.Y + 196 * sc
+		local want = HUD.ddayBottom() + 12
+		if want > panelTop then
+			c.Position = UDim2.new(0.5, 0, 0.5, want - panelTop)
+		end
+	end
 	function api.show()
 		api.update()
 		require(script.Parent.HUD).suppressObjective(true) -- 같은 자리의 목표 패널과 겹치지 않게
 		s:show()
+		task.defer(placeBelowDDay)
+		if not s._ddayConn then
+			s._ddayConn = workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+				task.defer(placeBelowDDay)
+			end)
+		end
 	end
 	function api.hide()
 		require(script.Parent.HUD).suppressObjective(false)
