@@ -123,6 +123,24 @@ list(TR, 0, Enum.HorizontalAlignment.Right)
 list(BL, 10, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Bottom)
 list(BR, 10, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Bottom)
 list(TC, 10, Enum.HorizontalAlignment.Center)
+-- 알림(경고·아이템)은 미니게임 화면보다 위에 보이도록 별도 화면에 둠
+do
+	local pg = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local oldTop = pg:FindFirstChild("GF_HUDTop")
+	if oldTop then
+		oldTop:Destroy()
+	end
+	local top = new("ScreenGui", {
+		Name = "GF_HUDTop",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		ScreenInsets = Enum.ScreenInsets.None,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		DisplayOrder = 20,
+	}, pg)
+	TC.Parent = top
+	BR.Parent = top
+end
 
 local function relayout()
 	local v = gui.AbsoluteSize
