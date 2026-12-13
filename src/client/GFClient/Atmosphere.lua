@@ -91,7 +91,7 @@ local function applyHour(h)
 		-- 맵에 원래 있던 밤 전용 색보정(차가운 톤)은 밤에만 켬
 		for _, e in ipairs(Lighting:GetChildren()) do
 			if e:IsA("ColorCorrectionEffect") and e ~= cc and string.find(e.Name, "Night") then
-				e.Enabled = name == "Night"
+				e.Enabled = name == "Night" and Config.UseMapNightColor == true -- 맵의 밤 색보정은 너무 어두워서 기본은 끔
 			end
 		end
 	end

@@ -189,7 +189,7 @@ Config.Atmosphere = {
 	Morning = { Brightness = 1.5, Ambient = Color3.fromRGB(128, 120, 110), OutdoorAmbient = Color3.fromRGB(150, 140, 125), Tint = Color3.fromRGB(255, 248, 238), Saturation = 0, Exposure = -0.03, Contrast = 0.05, ColorShift = Color3.fromRGB(255, 236, 205) },
 	Day = { Brightness = 1.7, Ambient = Color3.fromRGB(128, 120, 110), OutdoorAmbient = Color3.fromRGB(150, 140, 125), Tint = Color3.fromRGB(255, 249, 240), Saturation = 0.02, Exposure = -0.03, Contrast = 0.06, ColorShift = Color3.fromRGB(255, 240, 215) },
 	Evening = { Brightness = 1.6, Ambient = Color3.fromRGB(130, 100, 90), OutdoorAmbient = Color3.fromRGB(150, 110, 90), Tint = Color3.fromRGB(255, 215, 180), Saturation = 0.1, Exposure = -0.02, Contrast = 0.08, ColorShift = Color3.fromRGB(255, 180, 130) },
-	Night = { Brightness = 0.6, Ambient = Color3.fromRGB(55, 60, 85), OutdoorAmbient = Color3.fromRGB(60, 65, 95), Tint = Color3.fromRGB(190, 200, 255), Saturation = -0.25, Exposure = -0.06, Contrast = 0.05, ColorShift = Color3.fromRGB(120, 130, 170) },
+	Night = { Brightness = 1.1, Ambient = Color3.fromRGB(105, 110, 140), OutdoorAmbient = Color3.fromRGB(110, 115, 150), Tint = Color3.fromRGB(205, 212, 255), Saturation = -0.15, Exposure = 0, Contrast = 0.03, ColorShift = Color3.fromRGB(130, 140, 180), IndoorExposure = -0.05, OutdoorExposure = 0.1 }, -- 밤: 어둡지만 방 안이 보이게
 }
 -- 시간 흐름: 장면 안에서도 게임 시계가 흐르고 조명이 시각에 맞춰 바뀜 (1초에 몇 분)
 Config.TimeFlow = { MinutesPerSecond = 0.5, Off = false }
