@@ -448,7 +448,7 @@ function SceneUI.dayResult()
 	local r = State.results
 	if not s then
 		s = screen("s11_result", { displayOrder = 8 })
-		s.cases = s:group({ 1030, 485, 670, 290 })
+		s.cases = s:group({ 1030, 485, 670, 290 }, true) -- 오른쪽 '밤의 기록' 카드 배경은 남김
 		cache.dayResult = s
 	end
 	s.cases.set(false)

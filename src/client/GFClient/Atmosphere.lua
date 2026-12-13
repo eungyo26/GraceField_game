@@ -104,16 +104,24 @@ local function applyHour(h)
 	local char = game:GetService("Players").LocalPlayer.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	if root then
-		local pl = root:FindFirstChild("GF_NightLight")
+		-- 머리 위 높은 곳에 넓고 약한 빛을 둬서 방 전체가 은은하게 밝아 보이게
+		local att = root:FindFirstChild("GF_NightLightAtt")
+		if not att then
+			att = Instance.new("Attachment")
+			att.Name = "GF_NightLightAtt"
+			att.Position = Vector3.new(0, (Config.NightLight or {}).Height or 9, 0)
+			att.Parent = root
+		end
+		local pl = att:FindFirstChild("GF_NightLight")
 		if not pl then
 			pl = Instance.new("PointLight")
 			pl.Name = "GF_NightLight"
-			pl.Color = Color3.fromRGB(255, 225, 180)
+			pl.Color = Color3.fromRGB(255, 214, 160)
 			pl.Shadows = false
-			pl.Parent = root
+			pl.Parent = att
 		end
-		pl.Range = (Config.NightLight or {}).Range or 22
-		pl.Brightness = night * ((Config.NightLight or {}).Brightness or 1.2)
+		pl.Range = (Config.NightLight or {}).Range or 40
+		pl.Brightness = night * (indoor and ((Config.NightLight or {}).Brightness or 0.7) or 0.25)
 		pl.Enabled = night > 0.01
 	end
 	pcall(function()
