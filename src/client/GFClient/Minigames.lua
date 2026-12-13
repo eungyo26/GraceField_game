@@ -558,8 +558,26 @@ local function getBoat()
 	return m
 end
 
+-- 맵 보트(Points/Boat)는 보트를 만들기 전엔 안 보이게
+local boatShown = false
+local function setBoatVisible(m, on)
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BasePart") or d:IsA("Decal") then
+			d.LocalTransparencyModifier = on and 0 or 1
+		end
+	end
+end
+task.spawn(function()
+	local m = World.waitFind("Points", "Boat", 30)
+	if m and not boatShown then
+		setBoatVisible(m, false)
+	end
+end)
+
 -- atEnd = false: 강가(첫 점), true: 건너편(마지막 점)
 function MG.showBoat(atEnd)
+	boatShown = true
+	setBoatVisible(getBoat(), true)
 	local path = World.path("BoatPath", "B")
 	if #path < 1 then
 		return
