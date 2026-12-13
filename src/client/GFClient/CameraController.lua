@@ -257,6 +257,11 @@ local function updateRoofs(r)
 		room.corridor = math.min(w, l) < (cfg.CorridorWidth or 12) and math.max(w, l) / math.max(math.min(w, l), 1) > (cfg.CorridorRatio or 2.2)
 	end
 	Cam.room = room
+	if room ~= Cam._lastRoomDbg then
+		Cam._lastRoomDbg = room
+		-- 디버그: 지금 잡힌 방 범위 (Studio에서 workspace 속성으로 확인)
+		workspace:SetAttribute("GF_Room", room and ("%.0f..%.0f x %.0f..%.0f %s"):format(room.minX, room.maxX, room.minZ, room.maxZ, room.corridor and "corridor" or "room") or "outdoors")
+	end
 	if Cam.indoors ~= indoors then
 		pcall(function()
 			require(script.Parent.Atmosphere).setIndoor(indoors)
