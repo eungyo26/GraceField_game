@@ -458,14 +458,39 @@ function SceneUI.spotted(duration)
 	local s = cache.spotted
 	if not s then
 		s = FigmaScreen.new("s10_spotted", { displayOrder = 8, dim = false })
-		-- 새 디자인은 붉은 비네트 + 배너 + 아래쪽 HUD가 한 장. 통째로 띄우고 상태 글자만 지금 값으로 맞춤
-		s:hideExamples("키 배치")
+		-- 배너만 그림에서 잘라 쓰고, 나머지(감지·소음 패널, 상태 배지)는 잠입 HUD를 발각 상태로 보여 줌
+		local t = s:label("마마에게 발각됐어요!")
+		local tb = t and Vector2.new(t.Position.X.Offset, t.Position.Y.Offset) or Vector2.new(756, 167)
+		local B = { tb.X - 90, tb.Y - 32, 920, 104 }
+		s:clipArt(B)
+		for _, it in ipairs(s.items) do
+			local b = it.box
+			local inter = b[1] < B[1] + B[3] and b[1] + b[3] > B[1] and b[2] < B[2] + B[4] and b[2] + b[4] > B[2]
+			local cx, cy = b[1] + b[3] / 2, b[2] + b[4] / 2
+			local inside = cx > B[1] and cx < B[1] + B[3] and cy > B[2] and cy < B[2] + B[4]
+			local keep = it.inst:IsA("ImageLabel") and inter or inside
+			it.cut = not keep
+			it.inst.Visible = keep and it.base
+		end
+		-- 붉은 화면 테두리 느낌
+		local tint = Instance.new("Frame")
+		tint.Name = "RedTint"
+		tint.BackgroundColor3 = Color3.fromHex("8E2B22")
+		tint.BackgroundTransparency = 0.78
+		tint.BorderSizePixel = 0
+		tint.Size = UDim2.fromScale(1, 1)
+		tint.ZIndex = 0
+		tint.Parent = s.gui
 		cache.spotted = s
 	end
-	s:setText("걷는 중", cache.moveName or "걷는 중")
+	local hud = SceneUI.stealthHud()
+	hud.show()
+	hud.stage(3)
+	hud.move("Run", 5)
 	s:show(0.2)
 	task.wait(duration or 3)
 	s:hide()
+	hud.hide()
 end
 
 -- 현장 게임오버: "retry" / "pause"

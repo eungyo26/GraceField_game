@@ -616,23 +616,8 @@ end
 local function S10()
 	Sound.bgm("Tension")
 	talk(D.S10_Start)
-	local startPos = World.root() and World.root().CFrame
-	local res
-	while true do
-		res = Stealth.run()
-		if not res.caught or res.returned then
-			break -- 들키지 않았거나, 반납을 마친 뒤 들킴 (두 결과 모두 기록)
-		end
-		-- 반납 전에 발각: 현장 게임오버 → S10 시작 지점에서 다시 (피그마 S10-02)
-		Sound.play("Caught")
-		Movement.lock()
-		SceneUI.gameOver()
-		local r = World.root()
-		if r and startPos then
-			r.CFrame = startPos
-		end
-		Movement.unlock()
-	end
+	-- 새 디자인(S10-01B): 게임오버 없이 발각 알림 → 공동침실로 강제 복귀 (반납 전이면 반납 취소)
+	local res = Stealth.run()
 	State.setResult("scissorsReturned", res.returned)
 	State.setResult("caught", res.caught)
 	if res.caught then
