@@ -226,6 +226,22 @@ function SceneUI.tagResult(choice, result)
 	s:setText("값", choice == 1 and "해당 없음 (2인)" or "없음", 2)
 	local grow = (result == "finish" and choice ~= 1) or result == "caught"
 	s:setText("값", grow and "적용됨" or "변화 없음", 3)
+	-- 정렬 보정: 제목 가운데, 값은 오른쪽 끝(피그마 x 1286)에 맞춤
+	local title = s:label("끝까지 잡히지 않았어요!")
+	if title then
+		title.Position = UDim2.fromOffset(560, title.Position.Y.Offset)
+		title.Size = UDim2.fromOffset(800, title.Size.Y.Offset)
+		title.TextXAlignment = Enum.TextXAlignment.Center
+	end
+	for i = 1, 3 do
+		local v = s:label("값", i)
+		if v then
+			v.TextWrapped = false
+			v.Position = UDim2.fromOffset(1286 - 420, v.Position.Y.Offset)
+			v.Size = UDim2.fromOffset(420, v.Size.Y.Offset)
+			v.TextXAlignment = Enum.TextXAlignment.Right
+		end
+	end
 	SceneUI.present(s, { "Btn · 확인" })
 end
 
