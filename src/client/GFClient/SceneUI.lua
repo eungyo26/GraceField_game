@@ -407,6 +407,7 @@ function SceneUI.stealthHud()
 				s.bars[i] = s:cover(r, "E8DEC6", 2)
 			end
 		end
+		s:anchorToCorners() -- 공통 HUD(1.5배, 모서리 기준)와 같은 배치
 		cache.stealth = s
 	end
 	local api = {}
@@ -442,9 +443,11 @@ function SceneUI.stealthHud()
 		api.action(false)
 		api.stage(0)
 		api.move("Idle", 0)
+		require(script.Parent.HUD).suppressObjective(true) -- 피그마 S10엔 목표 패널 없이 감지·소음 패널만
 		s:show()
 	end
 	function api.hide()
+		require(script.Parent.HUD).suppressObjective(false)
 		s:hide()
 	end
 	return api

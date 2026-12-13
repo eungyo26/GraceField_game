@@ -522,6 +522,79 @@ function FigmaScreen:add(class, props)
 	return new(class, props, self.dynLayer)
 end
 
+---------------------------------------------------------------- HUD처럼 모서리에 붙이기
+-- 화면 위에 겹쳐 뜨는 HUD형 패널(S10 감지·소음 등)은 공통 HUD처럼 모서리 기준·k배 크기로 맞춤.
+-- 여백(mx, my)은 화면 비율 그대로, 여백 안쪽 거리와 크기는 k배. 가운데 1/3 영역은 가운데 기준.
+function FigmaScreen:anchorToCorners(k, mx, my)
+	k = k or (Config.UI.HudScale or 1.5)
+	mx, my = mx or 40, my or 30
+	local quads = {}
+	local function quad(ax, ay)
+		local id = ax .. "_" .. ay
+		if quads[id] then
+			return quads[id]
+		end
+		local f = new("Frame", {
+			Name = "Corner" .. id,
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(ax, ay),
+			Size = UDim2.fromOffset(1920, 1080),
+			ZIndex = 1,
+		}, self.gui)
+		local q = {
+			frame = f,
+			scale = new("UIScale", {}, f),
+			ax = ax,
+			ay = ay,
+			Art = new("Frame", { Name = "Art", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 1 }, f),
+			Dynamic = new("Frame", { Name = "Dynamic", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 2 }, f),
+			Texts = new("Frame", { Name = "Texts", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 3 }, f),
+		}
+		quads[id] = q
+		return q
+	end
+	local function side(c, total)
+		if c < total / 3 then
+			return 0
+		elseif c > total * 2 / 3 then
+			return 1
+		end
+		return 0.5
+	end
+	for _, layer in ipairs({ self.artLayer, self.dynLayer, self.textLayer }) do
+		for _, ch in ipairs(layer:GetChildren()) do
+			if ch:IsA("GuiObject") then
+				local cx = ch.Position.X.Offset + ch.Size.X.Offset * (0.5 - ch.AnchorPoint.X)
+				local cy = ch.Position.Y.Offset + ch.Size.Y.Offset * (0.5 - ch.AnchorPoint.Y)
+				local q = quad(side(cx, 1920), side(cy, 1080))
+				ch.Parent = q[layer.Name]
+			end
+		end
+	end
+	local gui = self.gui
+	local function relayout()
+		local v = gui.AbsoluteSize
+		if v.X == 0 then
+			return
+		end
+		local base = math.min(v.X / 1920, v.Y / 1080)
+		for _, q in pairs(quads) do
+			local sx = q.ax == 0 and -1 or (q.ax == 1 and 1 or 0)
+			local sy = q.ay == 0 and -1 or (q.ay == 1 and 1 or 0)
+			q.frame.Position = UDim2.new(q.ax, sx * mx * base * (k - 1), q.ay, sy * my * base * (k - 1))
+			q.scale.Scale = base * k
+		end
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
+	local old = self.relayout
+	self.relayout = function()
+		old()
+		relayout()
+	end
+	relayout()
+	return self
+end
+
 ---------------------------------------------------------------- 보이기
 function FigmaScreen:show(fade)
 	self.visible = true
