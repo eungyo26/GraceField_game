@@ -39,6 +39,47 @@ local function clock(scene)
 	Sound.bgm((Config.AtmosphereByScene or {})[scene])
 end
 
+
+-- 피그마 S06 '목적지 방향' 표시: 목적지 위에 항상 보이는 크림색 칩 (예: "도서관 방향")
+local function destMarker(target, label)
+	if not target then
+		return function() end
+	end
+	local part = target:IsA("BasePart") and target or target:FindFirstChildWhichIsA("BasePart", true)
+	if not part then
+		return function() end
+	end
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "GF_DestMarker"
+	bb.AlwaysOnTop = true
+	bb.Size = UDim2.fromOffset(150, 46)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, 8, 0)
+	bb.Adornee = part
+	local f = Instance.new("Frame")
+	f.Size = UDim2.fromScale(1, 1)
+	f.BackgroundColor3 = Color3.fromHex("FBF6EA")
+	f.Parent = bb
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 12)
+	c.Parent = f
+	local st = Instance.new("UIStroke")
+	st.Color = Color3.fromHex("E8913F")
+	st.Thickness = 2
+	st.Parent = f
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Text = "▼ " .. label
+	t.TextSize = 20
+	t.FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold)
+	t.TextColor3 = Color3.fromHex("2E241C")
+	t.Parent = f
+	bb.Parent = game.Players.LocalPlayer:WaitForChild("PlayerGui")
+	return function()
+		bb:Destroy()
+	end
+end
+
 -- 10분 왕복 타이머 (S06 출발 ~ S08 노먼에게 복귀) → 피그마 상단 타이머 HUD (TripTimer.lua)
 local timerWatch = 0
 local function startTimer(offset)
@@ -470,7 +511,9 @@ local function S06()
 	MG.boatRide(false, "S06_Landing")
 	Movement.unlock()
 	goal("10분 이내에 도서관을 조사하고 노먼에게 돌아오기")
+	local clearMark = destMarker(World.zone("Z_Library"), "도서관 방향")
 	World.waitZone("Z_Library")
+	clearMark()
 end
 
 ---------------------------------------------------------------- S07
@@ -525,7 +568,9 @@ local function S08()
 	MG.boatRide(true, "S08_Landing")
 	Movement.unlock()
 	clock("S08")
+	local clearMark = destMarker(World.point("S08_Norman"), "노먼 방향")
 	I.waitFor("S08_Norman", "돌아왔다", { objectText = "노먼" })
+	clearMark()
 	local elapsed = stopTimer()
 	local late = elapsed > Config.LibraryTimeLimit
 	State.setFlag("LATE", late)
