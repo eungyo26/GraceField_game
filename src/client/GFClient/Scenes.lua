@@ -378,6 +378,10 @@ local function S05()
 			UI.check("milk", true)
 			UI.hud.toast("item", "우유팩 · 빨대 세트 30/30", 2.5)
 		elseif id == "S05_Scissors" then
+			local sv = World.find("ItemVisuals", "S05_Scissors")
+			if sv then
+				setVisible(sv, false) -- 맵에 놓인 가위 모델도 사라짐
+			end
 			State.addItem("scissors", 1)
 			UI.hud.toast("item", "가위 +1", 2.5)
 			UI.toast("빌려 온 가위를 챙겼다.", 2)
