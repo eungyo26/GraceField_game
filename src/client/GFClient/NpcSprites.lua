@@ -95,6 +95,10 @@ function N.attach(model)
 	if active[model] or not model:IsA("Model") then
 		return
 	end
+	-- NPC 폴더 안의 모델만 (맵에 남은 옛 캐릭터 모델이 같은 이름이라 두 명으로 보이는 것 방지)
+	if not (model.Parent and model.Parent.Name == "NPC") then
+		return
+	end
 	local key, c = configFor(model.Name)
 	if not key then
 		return
