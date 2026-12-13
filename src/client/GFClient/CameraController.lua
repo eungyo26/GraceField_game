@@ -361,6 +361,17 @@ local function updateRoofs(r)
 					set[part] = 1
 				end
 			end
+			-- 실내: 넓은 홀·복도에서 방 상자에 안 잡힌 기둥·벽 조각도 엠마보다 카메라 쪽이면 숨김
+			if indoors and not set[part] and top > footY + 4 and bottom < footY + h
+				and math.max(sz.X, sz.Y, sz.Z) >= (cfg.SmallPropSize or 4) and not keepWall(part)
+				and dist < (cfg.FrontCutRadius or 45) then
+				local hx2 = (math.abs(cf.RightVector.X) * sz.X + math.abs(cf.UpVector.X) * sz.Y + math.abs(cf.LookVector.X) * sz.Z) / 2
+				local hz2 = (math.abs(cf.RightVector.Z) * sz.X + math.abs(cf.UpVector.Z) * sz.Y + math.abs(cf.LookVector.Z) * sz.Z) / 2
+				local near = math.abs(camDir.X) * hx2 + math.abs(camDir.Z) * hz2 -- 카메라 방향으로 본 반두께
+				if Vector3.new(dx, 0, dz):Dot(camDir) - near > (cfg.FrontCutGap or 4) then
+					set[part] = 1
+				end
+			end
 		end
 	end
 	roofSet = set
