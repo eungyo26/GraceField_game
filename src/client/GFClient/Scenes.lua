@@ -239,6 +239,15 @@ local function S04()
 	talk(D.S04_Start)
 	Movement.lock()
 	local choice = SceneUI.tagChoice() -- 피그마 S04-01 참여 선택 (1~4)
+	if choice == 2 or choice == 3 then
+		-- 아이들을 부르면 쌍둥이(레오·레아)가 실제로 엠마 주변으로 뛰어옴
+		local r = World.root()
+		if r then
+			local hum = r.Parent:FindFirstChildOfClass("Humanoid")
+			local footY = r.Position.Y - r.Size.Y / 2 - (hum and hum.HipHeight or 2)
+			require(script.Parent.NpcSprites).gather({ "Leo", "Rea" }, Vector3.new(r.Position.X, footY, r.Position.Z), 6)
+		end
+	end
 	UI.play(D.S04_Choice[choice])
 	Movement.unlock()
 

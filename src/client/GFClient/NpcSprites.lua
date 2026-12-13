@@ -91,6 +91,24 @@ function N.bringTo(key, feetPos, facing)
 	end
 end
 
+-- 이 NPC들을 지점(발 위치) 주변으로 걸어오게 함. 도착하면 원래 돌아다니기로 돌아감
+function N.gather(keys, center, radius)
+	radius = radius or 5
+	local n = 0
+	for model, s in pairs(active) do
+		if table.find(keys, s.key) and model.Parent then
+			n += 1
+			local a = math.rad(200 + n * 70)
+			s.goto = center + Vector3.new(math.cos(a) * radius, 0, math.sin(a) * radius)
+			s.afterGoto = s.wander
+			s.wander = nil
+			s.force = nil
+			s.dismissed = nil
+			s.shown = true
+		end
+	end
+end
+
 -- 이 NPC가 엠마를 따라다니게 (on=false면 멈춤)
 function N.follow(key, on)
 	for model, s in pairs(active) do
@@ -223,8 +241,24 @@ local function step(dt)
 		if not shown then
 			continue
 		end
-		-- 엠마 따라가기 (보트 만들러 같이 갈 때 등)
-		if s.follow then
+		-- 지정한 곳으로 걸어오기 (대화 중 아이들이 모여들 때)
+		if s.goto then
+			local pv = model:GetPivot()
+			local pos = pv.Position
+			local flat = Vector3.new(s.goto.X - pos.X, 0, s.goto.Z - pos.Z)
+			if flat.Magnitude < 0.6 then
+				s.goto = nil
+				s.force = "front"
+				s.wander = s.afterGoto
+				s.wcenter = nil
+			else
+				local step = flat.Unit * math.min(flat.Magnitude, (Config.NpcGatherSpeed or 12) * dt)
+				local bb, size = model:GetBoundingBox()
+				local up = pos.Y - (bb.Position.Y - size.Y / 2)
+				local np = Vector3.new(pos.X + step.X, s.goto.Y + up, pos.Z + step.Z)
+				model:PivotTo(CFrame.lookAt(np, np + flat))
+			end
+		elseif s.follow then
 			local r = require(script.Parent.World).root()
 			if r then
 				local pv = model:GetPivot()
