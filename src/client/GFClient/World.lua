@@ -41,7 +41,7 @@ local function mergePlaced()
 		if old and old ~= item then
 			old:Destroy()
 		end
-		if item:IsA("BasePart") and not Config.PlaceMode then
+		if item:IsA("BasePart") and not Config.PlaceMode and not sub.Name:find("Visuals") then -- ...Visuals 폴더는 보이는 소품
 			item.Transparency = 1
 		end
 		item.Parent = dest

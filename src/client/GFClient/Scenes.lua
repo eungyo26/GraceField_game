@@ -252,6 +252,24 @@ local function S04()
 end
 
 ---------------------------------------------------------------- S05
+-- 모델·파트를 이 화면에서만 보이게/안 보이게
+local function setVisible(inst, on)
+	for _, d in ipairs({ inst, unpack(inst:GetDescendants()) }) do
+		if d:IsA("BasePart") or d:IsA("Decal") then
+			d.LocalTransparencyModifier = on and 0 or 1
+		end
+	end
+end
+-- 맵의 나뭇가지 모델(GF_Placed/BranchVisuals)은 S05 전까지 숨김
+task.spawn(function()
+	for i = 1, 6 do
+		local m = World.waitFind("BranchVisuals", "S05_Branch" .. i, i == 1 and 20 or 1)
+		if m and State.scene ~= "S05" then
+			setVisible(m, false)
+		end
+	end
+end)
+
 -- 목표 지점을 눈에 보이는 상자로 표시. 반환값을 부르면 다시 숨김
 local function markSpot(name, color)
 	local p = World.find("Points", name)
@@ -291,11 +309,14 @@ local function S05()
 
 	-- 나뭇가지 자리를 눈에 보이는 상자로 표시 (주우면 사라짐)
 	local branchBoxes = {}
+	local propSet = {}
 	for i = 1, need do
 		local p = World.find("Points", "S05_Branch" .. i)
 		-- 맵에 나뭇가지 모델(Points/S05_Branch숫자_Prop)이 있으면 그 모델을 빛나게 표시
-		local prop = World.find("Points", "S05_Branch" .. i .. "_Prop")
+		local prop = World.find("BranchVisuals", "S05_Branch" .. i) or World.find("Points", "S05_Branch" .. i .. "_Prop")
 		if p and prop then
+			setVisible(prop, true)
+			propSet[prop] = true
 			local hl = Instance.new("Highlight")
 			hl.FillTransparency = 0.6
 			hl.FillColor = Color3.fromRGB(255, 220, 140)
@@ -328,16 +349,12 @@ local function S05()
 		end
 		if id:find("Branch") then
 			local box = branchBoxes[id]
-			if box and box.Name:find("_Prop") then
+			if box and propSet[box] then
 				local hl = box:FindFirstChildOfClass("Highlight")
 				if hl then
 					hl:Destroy()
 				end
-				for _, d in ipairs({ box, unpack(box:GetDescendants()) }) do
-					if d:IsA("BasePart") or d:IsA("Decal") then
-						d.LocalTransparencyModifier = 1
-					end
-				end
+				setVisible(box, false)
 			elseif box then
 				box.Transparency = 1
 				local hl = box:FindFirstChildOfClass("Highlight")
