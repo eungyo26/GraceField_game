@@ -214,7 +214,7 @@ local function updateRoofs(r)
 	end
 	local ceiling = nil
 	for _, o in ipairs(offsets) do
-		local hit = solidCast(r.Position + o, Vector3.new(0, 80, 0))
+		local hit = solidCast(r.Position + o, Vector3.new(0, Config.Camera.CeilingRayLength or 150, 0))
 		if hit then
 			indoors = true
 			ceiling = ceiling or (o.Magnitude < 0.1 and hit.Instance) or nil
