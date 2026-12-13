@@ -149,6 +149,8 @@ local function buildPartList()
 end
 
 local roofSet = {}
+local roomCut = {} -- 지금 방에서 엠마를 가려서 숨긴 벽들
+local roomCutFor = nil
 local propSize = {} -- 모델 → 크기 (캐시)
 local lastRoofCheck = 0
 
@@ -373,6 +375,14 @@ local function updateOcclusion(camPos, r)
 	for part, v in pairs(roofSet) do
 		now[part] = v
 	end
+	-- 방이 바뀌면 이 방에서 숨긴 벽 목록 초기화
+	if Cam.room ~= roomCutFor then
+		roomCutFor = Cam.room
+		roomCut = {}
+	end
+	for part in pairs(roomCut) do
+		now[part] = 1
+	end
 	-- 카메라~캐릭터 사이 벽
 	-- 발·몸·머리 위(2D 그림 꼭대기)까지 검사 → 나무 잎처럼 머리 위를 덮는 것도 잡음
 	local targets = { r.Position, r.Position + Vector3.new(0, 2.5, 0), r.Position + Vector3.new(0, 5, 0), r.Position + Vector3.new(0, 7.5, 0) }
@@ -387,8 +397,14 @@ local function updateOcclusion(camPos, r)
 				continue
 			end
 			if Cam.indoors and not now[part] and part:IsA("BasePart") and not isCharacterPart(part) then
-				-- 실내: 벽을 그때그때 투명하게 하지 않음 (깜빡임 방지). 대신 엠마를 벽 위에 그림
-				blocked = true
+				-- 실내: 엠마를 가린 벽은 이 방에 있는 동안 계속 숨김 (그때그때 껐다 켜지 않아 깜빡이지 않음)
+				-- 방 범위 계산이 책장 등에 걸려 바깥벽을 못 잡는 경우(도서관)도 이걸로 처리
+				if Cam.room and not Cam.room.corridor and not keepWall(part) then
+					roomCut[part] = true
+					now[part] = 1
+				else
+					blocked = true
+				end
 				continue
 			end
 			if not now[part] and part:IsA("BasePart") and not isCharacterPart(part) then
