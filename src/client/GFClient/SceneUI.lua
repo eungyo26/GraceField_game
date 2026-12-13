@@ -358,8 +358,10 @@ function SceneUI.lightsOut()
 	if not s then
 		s = FigmaScreen.new("s09_lights", { displayOrder = 8 })
 		s:hideExamples("키 배치")
+		s.objective = s:group({ 1515, 160, 380, 80 }) -- 새 목표 알림 (가위를 챙기면 나타남)
 		cache.lights = s
 	end
+	s.objective.set(false)
 	for _, l in ipairs(s.labels) do
 		l.TextTransparency = 1
 	end
@@ -378,6 +380,7 @@ function SceneUI.lightsOut()
 	ev.Event:Wait()
 	conn:Disconnect()
 	pop()
+	s.objective.set(true)
 	task.wait(1.2)
 	s:hide()
 end
@@ -387,22 +390,42 @@ function SceneUI.stealthHud()
 	local s = cache.stealth
 	if not s then
 		s = FigmaScreen.new("s10_hud", { displayOrder = 6, dim = false })
-		-- 새 디자인: 오른쪽 위 경계·소음 패널은 없어짐. 왼쪽 아래 상태 배지 + 가운데 아래 행동 게이지 + 키 안내만
-		s:only({ { 40, 847, 126, 43 }, { 1317, 1012, 579, 44 }, { 720, 800, 480, 100 } })
+		-- 오른쪽 위 마마 감지·발소리 패널 + 왼쪽 아래 상태 배지 + 가운데 아래 행동 게이지 + 키 안내
+		s:only({ { 1700, 165, 181, 156 }, { 40, 847, 126, 43 }, { 1317, 1012, 579, 44 }, { 720, 800, 480, 100 } })
 		s:hideExamples("키 배치")
 		s.action = s:group({ 720, 800, 480, 100 })
 		s.trackCover = s:cover({ 742, 864, 436, 12 }, "E8DEC6", 6) -- 그림 속 64% 예시 채움을 가림
 		s.fill = s:fill({ 742, 864, 436, 12 }, ORANGE, nil, 6)
+		s.segs = {}
+		for i, x in ipairs({ 1752, 1791, 1830 }) do
+			s.segs[i] = s:cover({ x, 230, 35, 6 }, "E8DEC6", 3)
+		end
+		s.bars = {}
+		for i = 1, 5 do
+			local r = s:rect("Bar" .. i)
+			if r then
+				s.bars[i] = s:cover(r, "E8DEC6", 2)
+			end
+		end
 		cache.stealth = s
 	end
 	local api = {}
-	function api.stage(_n)
-		-- 경계 단계 표시는 새 디자인에서 빠짐 (발각은 SceneUI.spotted 배너로 알림)
+	local STAGE = { "평온", "경계", "수색", "발각 직전" }
+	local OFF = Color3.fromHex("E8DEC6")
+	function api.stage(n)
+		s:setText("State", STAGE[n + 1] or "")
+		for i = 1, 3 do
+			s.segs[i].BackgroundColor3 = i <= n and (n >= 3 and RED or ORANGE) or OFF
+		end
 	end
-	function api.move(mode, _noiseLevel)
+	function api.move(mode, noiseLevel)
 		local names = { Run = "달리기", Walk = "걷는 중", Crouch = "웅크리기", Idle = "멈춤", Hidden = "숨는 중" }
 		cache.moveName = names[mode] or mode
+		s:setText("Move", cache.moveName)
 		s:setText("웅크리기", cache.moveName, 1)
+		for i, bar in pairs(s.bars) do
+			bar.BackgroundColor3 = i <= (noiseLevel or 0) and ((noiseLevel or 0) >= 4 and RED or Color3.fromHex("4a3b2c")) or OFF
+		end
 	end
 	local holdId = 0
 	function api.action(on, duration)
