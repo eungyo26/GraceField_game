@@ -863,9 +863,8 @@ function Scenes.run(startAt)
 		end
 		-- 테스트 시작 위치: 그 장면이 시작되는 곳으로 옮김 (S09~S11은 공동침실)
 		local name = Scenes.names[startAt]
-		local p = World.waitFind("Points", name .. "_Start", 8)
-			or (startAt == 8 and World.waitFind("Points", "S08_Boat", 8))
-			or (startAt >= 9 and (World.waitFind("Points", "S01_Start", 8) or World.find("Points", "S11_Bed")))
+		local alt = ({ [8] = "S08_Boat", [9] = "S01_Start", [10] = "S01_Start", [11] = "S11_Bed" })[startAt]
+		local p = World.find("Points", name .. "_Start") or (alt and World.waitFind("Points", alt, 8))
 		if p then
 			World.teleport(p)
 		end
