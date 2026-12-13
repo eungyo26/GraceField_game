@@ -197,7 +197,16 @@ local function S03()
 		submitted = detail.submitted, intBefore = intBefore, intAfter = State.stats.intellect,
 	})
 	UI.check("exam", true)
-	require(script.Parent.NpcSprites).dismiss({ "Norman", "Leo", "Rea" }) -- 시험 끝나면 아이들 퇴장
+	require(script.Parent.NpcSprites).dismiss({ "Leo", "Rea" }) -- 시험 끝나면 아이들 퇴장
+	-- 노먼은 정원 집결 지점에 먼저 가 있음 (멀리서도 보이게, 갑자기 생기지 않게)
+	do
+		local g = World.find("Points", "S04_Gather")
+		if g then
+			require(script.Parent.NpcSprites).bringTo("Norman", g.Position - Vector3.new(0, g.Size.Y / 2, 0), "front")
+		else
+			require(script.Parent.NpcSprites).dismiss({ "Norman" })
+		end
+	end
 	Cam.clear()
 	Movement.unlock()
 	talk(D.S03_End)
@@ -218,7 +227,13 @@ local function S04()
 			local hum = r.Parent:FindFirstChildOfClass("Humanoid")
 			local footY = r.Position.Y - r.Size.Y / 2 - (hum and hum.HipHeight or 2)
 			local p = r.Position + right * (Config.NormanS04Gap or 5)
-			require(script.Parent.NpcSprites).bringTo("Norman", Vector3.new(p.X, footY, p.Z), "front")
+			-- 이미 가까이 와 있으면(집결 지점에서 기다리던 노먼) 그대로 둠
+			local npcF = World.folder("NPC")
+			local nm = npcF and npcF:FindFirstChild("Norman")
+			local near = nm and (nm:GetPivot().Position - r.Position).Magnitude < (Config.NormanS04Near or 18)
+			if not near then
+				require(script.Parent.NpcSprites).bringTo("Norman", Vector3.new(p.X, footY, p.Z), "front")
+			end
 		end
 	end
 	talk(D.S04_Start)
