@@ -289,11 +289,12 @@ local function updateRoofs(r)
 				local inZ = pos.Z + hz > room.minZ - M and pos.Z - hz < room.maxZ + M
 				local inX = pos.X + hx > room.minX - M and pos.X - hx < room.maxX + M
 				local hit = false
-				if math.abs(camDir.X) > 0.2 and inZ then
+				-- 벽의 방향도 확인: 방을 가로지르는 옆벽(예: 침실↔화장실 벽)이 끝부분만 닿아서 같이 숨는 것 방지
+				if math.abs(camDir.X) > 0.2 and inZ and (hx <= hz or hz < 3) then
 					local planeX = camDir.X > 0 and room.maxX or room.minX
 					hit = math.abs(pos.X - planeX) < hx + M
 				end
-				if not hit and math.abs(camDir.Z) > 0.2 and inX then
+				if not hit and math.abs(camDir.Z) > 0.2 and inX and (hz <= hx or hx < 3) then
 					local planeZ = camDir.Z > 0 and room.maxZ or room.minZ
 					hit = math.abs(pos.Z - planeZ) < hz + M
 				end
