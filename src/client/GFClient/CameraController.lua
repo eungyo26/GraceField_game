@@ -290,6 +290,8 @@ local function updateRoofs(r)
 			if roofNamed[part] and (indoors or bottom > footY + h) then
 				-- 이름이 지붕/천장인 것: 실내면 항상 숨김
 				set[part] = 1
+			elseif math.max(sz.X, sz.Y, sz.Z) < (cfg.SmallPropSize or 4) and bottom < footY + (cfg.SmallPropRoofHeight or 9) then
+				-- 높은 테이블 위 그릇·소품처럼 작은 것은 머리 조금 위여도 숨기지 않음 (위층 소품은 더 높아서 그대로 숨김)
 			elseif bottom > footY + h then
 				-- 머리보다 위에서 시작하는 것 (천장, 위층, 지붕)
 				set[part] = 1
