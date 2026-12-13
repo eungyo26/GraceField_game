@@ -293,7 +293,16 @@ local function S05()
 	local branchBoxes = {}
 	for i = 1, need do
 		local p = World.find("Points", "S05_Branch" .. i)
-		if p then
+		-- 맵에 나뭇가지 모델(Points/S05_Branch숫자_Prop)이 있으면 그 모델을 빛나게 표시
+		local prop = World.find("Points", "S05_Branch" .. i .. "_Prop")
+		if p and prop then
+			local hl = Instance.new("Highlight")
+			hl.FillTransparency = 0.6
+			hl.FillColor = Color3.fromRGB(255, 220, 140)
+			hl.OutlineColor = Color3.fromRGB(255, 220, 140)
+			hl.Parent = prop
+			branchBoxes[p.Name] = prop
+		elseif p then
 			p.Transparency = Config.BranchBoxTransparency or 0.2
 			p.Color = Color3.fromRGB(150, 105, 60)
 			p.Material = Enum.Material.Neon
@@ -319,7 +328,17 @@ local function S05()
 		end
 		if id:find("Branch") then
 			local box = branchBoxes[id]
-			if box then
+			if box and box.Name:find("_Prop") then
+				local hl = box:FindFirstChildOfClass("Highlight")
+				if hl then
+					hl:Destroy()
+				end
+				for _, d in ipairs({ box, unpack(box:GetDescendants()) }) do
+					if d:IsA("BasePart") or d:IsA("Decal") then
+						d.LocalTransparencyModifier = 1
+					end
+				end
+			elseif box then
 				box.Transparency = 1
 				local hl = box:FindFirstChildOfClass("Highlight")
 				if hl then
