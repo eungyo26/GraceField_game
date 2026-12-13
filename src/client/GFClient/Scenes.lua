@@ -789,6 +789,13 @@ function Scenes.run(startAt)
 		if startAt >= 7 and startAt <= 8 then
 			startTimer()
 		end
+		-- 테스트 시작 위치: 그 장면이 시작되는 곳으로 옮김 (S09~S11은 공동침실)
+		local name = Scenes.names[startAt]
+		local p = World.waitFind("Points", name .. "_Start", 8)
+			or (startAt >= 9 and (World.waitFind("Points", "S01_Start", 8) or World.find("Points", "S11_Bed")))
+		if p then
+			World.teleport(p)
+		end
 	end
 	for i = startAt, #Scenes.order do
 		print("[GF] 장면 시작:", Scenes.names[i])
