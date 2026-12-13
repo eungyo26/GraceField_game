@@ -163,7 +163,9 @@ function FigmaScreen.new(key, opts)
 	self.textLayer = textLayer
 	for i, t in ipairs(spec.texts) do
 		local r = t.r
-		local wrap = t.ar ~= "W"
+		-- 피그마에서 한 줄짜리 글자는 줄바꿈하지 않음 (한글 대체 글꼴이 넓어서 '28 / 30개'처럼 두 줄로 넘어가는 것 방지)
+		local oneLine = not string.find(t.t or "", "\n") and r[4] < (t.s or 16) * (t.lh or 1.2) * 1.6
+		local wrap = t.ar ~= "W" and not oneLine
 		local lab = new("TextLabel", {
 			Name = t.n,
 			BackgroundTransparency = 1,
@@ -193,6 +195,12 @@ function FigmaScreen.new(key, opts)
 			self.byName[t.n] = list
 		end
 		table.insert(list, lab)
+	end
+	-- 화면마다 그려진 장소 칩(hud/PlaceChip)은 실제 HUD 칩과 겹치므로 숨김
+	for _, rc in ipairs(spec.rects or {}) do
+		if rc.n == "hud/PlaceChip" then
+			self:group(rc.r).set(false)
+		end
 	end
 	return self
 end

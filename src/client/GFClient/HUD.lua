@@ -149,7 +149,10 @@ new("UIPadding", { PaddingRight = UDim.new(0, 15) }, chip)
 
 ---------------------------------------------------------------- D-day 카드 (우상단)
 local ddayWrap = frame(TR, "DDayWrap", 195, 139, { LayoutOrder = 1 }) -- 카드 127 + 목표 패널까지 간격 12
-local dday = img(ddayWrap, "DDay", "hud_dday_bg", 13.5, 0, 181.5, 124.5) -- 컴포넌트 원본 크기(181), 오른쪽 정렬
+-- 카드 본체 194.5x129.5 (테두리 포함), 그림은 그림자 여백(좌우 10, 위 5)까지 포함해 214.5x149.5
+local dday = frame(ddayWrap, "DDay", 194.5, 129.5)
+dday.Position = UDim2.fromOffset(0.5, 0)
+img(dday, "Bg", "hud_dday_bg", -10, -5, 214.5, 149.5, { ZIndex = 0 })
 local ddayText = txt(dday, "DDay", "D-12", 19, 30, 160, 55, 38, W.Bold, "2e241c", SERIF)
 local dayTime = txt(dday, "DayTime", "", 51, 90, 140, 18, 15, W.Medium, "2e241c")
 
@@ -234,7 +237,8 @@ for i, d in ipairs({ { 0, 0, 88 }, { 98, 30, 58 }, { 166, 30, 58 } }) do
 	local s = img(qs, "Slot" .. i, "hud_slot" .. i .. "_bg", d[1], d[2], d[3], d[3])
 	slotItems[i] = img(s, "Item", "hud_slot" .. i .. "_item", 0, 0, d[3], d[3])
 end
-local stamina = img(BL, "Stamina", "hud_stamina_bg", 0, 0, 318, 38, { LayoutOrder = 2 })
+local stamina = frame(BL, "Stamina", 331, 44.5, { LayoutOrder = 2 })
+img(stamina, "Bg", "hud_stamina_bg", -10, -5, 351, 64.5, { ZIndex = 0 })
 local fill = new("Frame", {
 	Name = "Fill",
 	BackgroundColor3 = c3("6e9b63"),
