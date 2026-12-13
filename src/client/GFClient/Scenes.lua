@@ -606,8 +606,20 @@ local function S09()
 	UI.fade(true, 1.2)
 	clock("S10")
 	UI.fade(false, 0.6)
+	-- 소등 직후 대사 구간만 어둡게 (밤 기본 조명은 그대로 두고 잠깐 덮음)
+	local dark = Instance.new("ColorCorrectionEffect")
+	dark.Name = "GF_LightsOut"
+	dark.Brightness = -0.22
+	dark.Contrast = 0.08
+	dark.Saturation = -0.35
+	dark.TintColor = Color3.fromRGB(170, 185, 235)
+	dark.Parent = Lighting
 	SceneUI.lightsOut() -- 피그마 S09-01 소등 화면 (E로 가위 챙기기)
 	UI.play(D.S09_LightsOut)
+	game:GetService("TweenService"):Create(dark, TweenInfo.new(1.5), { Brightness = 0, Contrast = 0, Saturation = 0, TintColor = Color3.new(1, 1, 1) }):Play()
+	task.delay(1.6, function()
+		dark:Destroy()
+	end)
 	Movement.unlock()
 	goal("마마에게 들키지 않고 가위를 원래 위치에 돌려놓기")
 end
