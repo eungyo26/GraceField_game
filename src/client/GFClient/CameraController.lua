@@ -235,6 +235,17 @@ local function updateRoofs(r)
 			indoors = true
 		end
 	end
+	-- 문턱처럼 천장·벽 판정이 잠깐 끊기는 곳: 마지막 실내 위치 근처면 실내 유지 (지붕에 가려지지 않게)
+	if indoors then
+		Cam.lastIndoorPos = r.Position
+	elseif Cam.lastIndoorPos then
+		local d = r.Position - Cam.lastIndoorPos
+		if Vector3.new(d.X, 0, d.Z).Magnitude < (cfg.IndoorStickyDist or 10) and math.abs(d.Y) < 6 then
+			indoors = true
+		else
+			Cam.lastIndoorPos = nil
+		end
+	end
 	-- 지금 들어간 방의 범위(수평 상자): 허리·머리 위 높이에서 네 방향으로 벽까지 거리
 	-- 방 안에 있는 동안은 상자를 유지해서 걸을 때 깜빡이지 않게
 	local room = Cam.room
