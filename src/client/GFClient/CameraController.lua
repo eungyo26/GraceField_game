@@ -204,16 +204,21 @@ local function updateRoofs(r)
 		return nil
 	end
 	local indoors = false
-	local offsets = {}
+	local offsets = { Vector3.zero }
 	for x = -6, 6, 3 do
 		for z = -6, 6, 3 do
 			table.insert(offsets, Vector3.new(x, 0, z))
 		end
 	end
+	local ceiling = nil
 	for _, o in ipairs(offsets) do
-		if solidCast(r.Position + o, Vector3.new(0, 80, 0)) then
+		local hit = solidCast(r.Position + o, Vector3.new(0, 80, 0))
+		if hit then
 			indoors = true
-			break
+			ceiling = ceiling or (o.Magnitude < 0.1 and hit.Instance) or nil
+			if ceiling then
+				break
+			end
 		end
 	end
 	-- 지금 들어간 방의 범위(수평 상자): 허리·머리 위 높이에서 네 방향으로 벽까지 거리
@@ -238,6 +243,16 @@ local function updateRoofs(r)
 			dists[i] = best
 		end
 		room = { maxX = px + dists[1], minX = px - dists[2], maxZ = pz + dists[3], minZ = pz - dists[4] }
+		-- 머리 위 천장 파트가 방 하나 크기면 그 범위를 방으로 씀 (칸막이에 속아 방을 작게 잡지 않게)
+		if ceiling then
+			local ccf, csz = ceiling.CFrame, ceiling.Size
+			local chx = (math.abs(ccf.RightVector.X) * csz.X + math.abs(ccf.UpVector.X) * csz.Y + math.abs(ccf.LookVector.X) * csz.Z) / 2
+			local chz = (math.abs(ccf.RightVector.Z) * csz.X + math.abs(ccf.UpVector.Z) * csz.Y + math.abs(ccf.LookVector.Z) * csz.Z) / 2
+			local big = math.max(chx, chz) * 2
+			if big <= (cfg.RoomMaxSize or 150) and math.min(chx, chz) * 2 >= 6 then
+				room = { minX = ccf.Position.X - chx, maxX = ccf.Position.X + chx, minZ = ccf.Position.Z - chz, maxZ = ccf.Position.Z + chz }
+			end
+		end
 		local w, l = room.maxX - room.minX, room.maxZ - room.minZ
 		room.corridor = math.min(w, l) < (cfg.CorridorWidth or 12) and math.max(w, l) / math.max(math.min(w, l), 1) > (cfg.CorridorRatio or 2.2)
 	end
@@ -297,6 +312,13 @@ local function updateRoofs(r)
 				if not hit and math.abs(camDir.Z) > 0.2 and inX and (hz <= hx or hx < 3) then
 					local planeZ = camDir.Z > 0 and room.maxZ or room.minZ
 					hit = math.abs(pos.Z - planeZ) < hz + M
+				end
+				-- 방 안쪽의 칸막이·가벽 중 엠마보다 카메라 쪽에 있는 것도 숨김 (엠마가 가려지지 않게)
+				if not hit and pos.X > room.minX + 1 and pos.X < room.maxX - 1 and pos.Z > room.minZ + 1 and pos.Z < room.maxZ - 1 then
+					local edge = math.min(hx, hz) -- 벽 두께 쪽
+					if Vector3.new(dx, 0, dz):Dot(camDir) - edge > (cfg.InnerWallFront or 1.5) then
+						hit = true
+					end
 				end
 				if hit then
 					set[part] = 1
