@@ -107,6 +107,32 @@ local function stopTimer()
 	return TripTimer.stop()
 end
 
+-- 마마를 지점들 따라 걸어가게 함 (PivotTo, 높이는 지금 높이 유지)
+local function walkMama(points, speed)
+	local mama = World.npc("Mama", "마마")
+	if not mama then
+		return
+	end
+	local RunService = game:GetService("RunService")
+	for _, goalPos in ipairs(points) do
+		while true do
+			local cur = mama:GetPivot().Position
+			local g = Vector3.new(goalPos.X, cur.Y, goalPos.Z)
+			local diff = g - cur
+			if diff.Magnitude < 0.4 then
+				break
+			end
+			local dt = RunService.Heartbeat:Wait()
+			local step = diff.Unit * math.min(diff.Magnitude, (speed or 9) * dt)
+			mama:PivotTo(CFrame.lookAt(cur + step, cur + step + diff.Unit))
+		end
+	end
+end
+local function mamaPathPoint(name)
+	local p = World.find("MamaPath", name)
+	return p and World.position(p)
+end
+
 ---------------------------------------------------------------- S01
 local function S01()
 	clock("S01")
@@ -593,14 +619,43 @@ local function S08()
 	UI.fade(true, 1, "저녁 식사를 마쳤다")
 	Lighting.ClockTime = 19
 	UI.fade(false, 1)
+	-- 마마는 복도에서 대기 (엠마가 침대에 들어가면 들어옴)
+	local mama = World.npc("Mama", "마마")
+	local hall = mamaPathPoint("M3")
+	if mama and hall then
+		mama:PivotTo(CFrame.new(Vector3.new(hall.X, mama:GetPivot().Position.Y, hall.Z)))
+	end
 	goal("공동침실로 이동하기")
 	World.waitZone("Z_Bedroom")
+	goal("침대에 눕기")
+	local clearMark = destMarker(World.point("S11_Bed"), "침대")
+	I.waitFor("S11_Bed", "눕기")
+	clearMark()
 end
 
 ---------------------------------------------------------------- S09
 local function S09()
 	clock("S09")
 	Movement.lock()
+	-- 엠마가 침대에 들어오면 마마가 복도에서 들어와 엠마 앞까지 옴
+	do
+		local bed = World.point("S11_Bed")
+		local m3, m2 = mamaPathPoint("M3"), mamaPathPoint("M2")
+		local pts = {}
+		if m3 then
+			table.insert(pts, m3)
+		end
+		if m2 then
+			table.insert(pts, m2)
+		end
+		if bed then
+			local b = World.position(bed)
+			local from = m2 or b
+			local dir = Vector3.new(from.X - b.X, 0, from.Z - b.Z)
+			table.insert(pts, b + (dir.Magnitude > 0.1 and dir.Unit * 4 or Vector3.new(4, 0, 0)))
+		end
+		walkMama(pts, 8)
+	end
 	UI.play(D.S09_Start)
 	UI.play(State.flag("LATE") and D.S09_Late or D.S09_OnTime)
 	UI.fade(true, 1.2)
@@ -620,6 +675,8 @@ local function S09()
 	task.delay(1.6, function()
 		dark:Destroy()
 	end)
+	-- 마마가 공동침실을 나간 뒤에야 감시 시작 (S10)
+	walkMama({ mamaPathPoint("M2"), mamaPathPoint("M3") }, 8)
 	Movement.unlock()
 	goal("마마에게 들키지 않고 가위를 원래 위치에 돌려놓기")
 end
@@ -807,6 +864,7 @@ function Scenes.run(startAt)
 		-- 테스트 시작 위치: 그 장면이 시작되는 곳으로 옮김 (S09~S11은 공동침실)
 		local name = Scenes.names[startAt]
 		local p = World.waitFind("Points", name .. "_Start", 8)
+			or (startAt == 8 and World.waitFind("Points", "S08_Boat", 8))
 			or (startAt >= 9 and (World.waitFind("Points", "S01_Start", 8) or World.find("Points", "S11_Bed")))
 		if p then
 			World.teleport(p)

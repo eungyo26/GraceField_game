@@ -101,15 +101,26 @@ function S.run()
 		local o = World.position(mama)
 		path = { o, o + Vector3.new(30, 0, 0) } -- 임시: 좌우 왕복
 	end
-	local hipY = World.position(mama).Y - path[1].Y
-	mama:PivotTo(CFrame.new(path[1] + Vector3.new(0, hipY, 0)))
+	-- 마마가 이미 복도로 나가 있으면(S09에서 퇴장) 가장 가까운 순찰 지점부터 이어서 순찰
+	local here = World.position(mama)
+	local startI, best = 1, math.huge
+	for i, pt in ipairs(path) do
+		local d = (Vector3.new(pt.X, 0, pt.Z) - Vector3.new(here.X, 0, here.Z)).Magnitude
+		if d < best then
+			startI, best = i, d
+		end
+	end
+	local hipY = here.Y - path[startI].Y
+	if best > 3 then
+		mama:PivotTo(CFrame.new(path[startI] + Vector3.new(0, hipY, 0)))
+	end
 
 	local result = { returned = false, caught = false }
 	local hud = require(script.Parent.SceneUI).stealthHud() -- 피그마 S10-01 야간 HUD
 	hud.show()
 	local risk = 0
 	local stage = 0 -- 0 순찰, 1 경계, 2 수색, 3 발각 직전
-	local target = 2
+	local target = startI % #path + 1
 	local pauseUntil = 0
 
 	-- 가위 돌려놓기
