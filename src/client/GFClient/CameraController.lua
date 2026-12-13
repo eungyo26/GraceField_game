@@ -333,11 +333,11 @@ local function updateRoofs(r)
 				-- (엠마 뒤쪽에 서 있는 높은 벽은 숨기지 않음: 방 뒷벽이 보여야 함)
 				-- 중심이 머리보다 한참 위인 것 (기울어진 지붕·서까래·높은 외벽)
 				set[part] = 1
-			elseif room and not room.corridor and top > footY + 4 and not keepWall(part) then
+			elseif room and not room.corridor and top > footY + 1.5 and not keepWall(part) then
 				-- 실내: 지금 들어간 방의 카메라 쪽 벽만 숨김 (단면 뷰). 옆방·복도 벽은 그대로
 				local hx = (math.abs(cf.RightVector.X) * sz.X + math.abs(cf.UpVector.X) * sz.Y + math.abs(cf.LookVector.X) * sz.Z) / 2
 				local hz = (math.abs(cf.RightVector.Z) * sz.X + math.abs(cf.UpVector.Z) * sz.Y + math.abs(cf.LookVector.Z) * sz.Z) / 2
-				local M = cfg.RoomWallMargin or 2.5
+				local M = cfg.RoomWallMargin or 4
 				local inZ = pos.Z + hz > room.minZ - M and pos.Z - hz < room.maxZ + M
 				local inX = pos.X + hx > room.minX - M and pos.X - hx < room.maxX + M
 				local hit = false
@@ -351,7 +351,7 @@ local function updateRoofs(r)
 					hit = math.abs(pos.Z - planeZ) < hz + M
 				end
 				-- 방 안쪽의 칸막이·가벽 중 엠마보다 카메라 쪽에 있는 것도 숨김 (엠마가 가려지지 않게)
-				if not hit and pos.X > room.minX + 1 and pos.X < room.maxX - 1 and pos.Z > room.minZ + 1 and pos.Z < room.maxZ - 1 then
+				if not hit and top > footY + 4 and pos.X > room.minX + 1 and pos.X < room.maxX - 1 and pos.Z > room.minZ + 1 and pos.Z < room.maxZ - 1 then
 					local edge = math.min(hx, hz) -- 벽 두께 쪽
 					if Vector3.new(dx, 0, dz):Dot(camDir) - edge > (cfg.InnerWallFront or 1.5) then
 						hit = true
