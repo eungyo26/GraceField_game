@@ -637,12 +637,14 @@ local function S10()
 		SceneUI.spotted(3) -- 피그마 S10-01B 발각 알림
 		talk(D.S10_Caught)
 		State.applyOnce("S10_CAUGHT", { suspicion = Config.Stealth.CaughtSuspicion })
-		UI.fade(true, 1)
-		World.teleport(World.point("S11_Bed"))
-		UI.fade(false, 1)
 	elseif res.returned then
 		State.activity("S10_NIGHT", "NIGHT_SNEAK")
 	end
+	-- 발각이든 아니든 공동침실 엠마 침대 옆에서 S11 시작 (문턱·복도 어둠에 갇히지 않게)
+	UI.fade(true, 1)
+	World.teleport(World.point("S11_Bed"))
+	task.wait(0.5)
+	UI.fade(false, 1)
 end
 
 ---------------------------------------------------------------- S11
@@ -675,14 +677,15 @@ local function S11()
 	else
 		talk(D.S11_Failed)
 	end
-	goal("노트 확인하기")
-	I.waitFor("S01_Note", "노트 보기", { objectText = "엠마의 노트" })
+	-- 잠들기 전에 바로 하루 결과 노트(S11-01)를 펼침
 	State.addNote("DAYX", "EMMA'S NOTE — DAY X · 오늘의 기록", resultNote())
 	Movement.lock()
 	SceneUI.dayResult() -- 피그마 S11-01 하루 결과 노트
 	Movement.unlock()
 	goal("잠들기")
+	local clearMark = destMarker(World.point("S11_Bed"), "침대")
 	I.waitFor("S11_Bed", "잠들기")
+	clearMark()
 	Movement.lock()
 	UI.setQuestTitle("")
 	UI.fade(true, 1.5)

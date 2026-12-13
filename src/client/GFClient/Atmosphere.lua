@@ -121,7 +121,7 @@ local function applyHour(h)
 			pl.Parent = att
 		end
 		pl.Range = (Config.NightLight or {}).Range or 40
-		pl.Brightness = night * (indoor and ((Config.NightLight or {}).Brightness or 0.7) or 0.25)
+		pl.Brightness = night * ((Config.NightLight or {}).Brightness or 0.7) -- 실내·복도·실외 같은 밝기(밤 조명 통일)
 		pl.Enabled = night > 0.01
 	end
 	pcall(function()
