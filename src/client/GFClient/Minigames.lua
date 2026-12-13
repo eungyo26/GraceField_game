@@ -172,6 +172,8 @@ function MG.exam()
 	local s = fresh("s03_exam", { displayOrder = 7 })
 	local L = s.labels
 	local banner = s:group({ 40, 140, 207, 108 }) -- 마마의 시작 안내 (잠시 뒤 사라짐)
+	s:group({ 40, 258, 300, 55 }).set(false) -- 피그마 설명용 메모(배너 상태)
+	s:setText(L[3], "")
 	s:setText(L[4], "남은 시간") -- '임시값' 표시는 hideExamples가 숨겨서 다시 씀
 	L[7].Size = UDim2.fromOffset(600, L[7].Size.Y.Offset) -- '· 문제 n / N'을 붙여도 한 줄로
 	L[7].TextWrapped = false
@@ -291,25 +293,23 @@ function MG.tag(choice, gatherPoint)
 
 	-- 피그마 S04-02: 라운드 타이머 + 준비 카운트
 	local s = fresh("s04_hud", { displayOrder = 6, dim = false })
-	s:only({ { 830, 52, 260, 95 }, { 1105, 55, 240, 62 } })
-	local inset = s:group({ 1105, 55, 240, 62 })
-	local bar = s:fill({ 846, 128, 228, 8 }, ORANGE, nil, 4)
+	s:only({ { 830, 50, 262, 104 } })
+	s:cover({ 846, 132, 228, 8 }, "E8DEC6", 4)
+	local bar = s:fill({ 846, 132, 228, 8 }, ORANGE, nil, 4)
 	local labels = { "2인", "3~4인", "5~7인" }
-	s:setText("3~4인 · 50초 라운드", ("%s · %d초 라운드"):format(labels[choice], roundTime))
+	local roundLabel = ("%s · %d초 라운드"):format(labels[choice], roundTime)
+	s:setText("3~4인 · 50초 라운드", roundLabel)
 	s:setText("00:32", mmss(roundTime))
 	bar.set(1)
 	s:show()
 
 	Movement.showStamina = true
-	inset.set(true)
+	-- 준비 카운트: 타이머 칸 윗줄에 표시 (새 피그마에는 카운트 상자가 따로 없음)
 	for i = cfg.CountDown, 1, -1 do
-		s:setText("3", tostring(i))
-		s:setText("3 · 2 · 1 준비", i > 3 and "술래가 숫자를 세는 중" or "3 · 2 · 1 준비")
+		s:setText("3~4인 · 50초 라운드", i > 3 and ("술래가 숫자를 세는 중 · %d"):format(i) or ("%d · 준비"):format(i))
 		task.wait(1)
 	end
-	-- 카운트 상자는 라운드 중 상태 표시로 계속 씀 (비워 두면 빈 칸이 남음)
-	s:setText("3", "!")
-	s:setText("3 · 2 · 1 준비", "술래를 피해 도망쳐!")
+	s:setText("3~4인 · 50초 라운드", roundLabel)
 	toast("objective", "여덟, 아홉, 열! 간다!", 1.5)
 
 	-- 벤치 휴식 (선택)
@@ -377,9 +377,9 @@ end
 ---------------------------------------------------------------- S05 보트 제작 (재료를 설계도 칸으로 끌어다 놓기)
 -- 반환: true(완성) / false(닫기 · 재료 유지)
 local MATS = {
-	{ key = "milk", name = "우유팩", icon = "item_milk", slot = "Slot · 우유팩", row = { 58, 220, 240, 70 }, need = function() return Config.Craft.MilkNeeded end },
-	{ key = "straw", name = "빨대", icon = "item_straw", slot = "Slot · 빨대 (놓기 대기)", row = { 58, 310, 240, 70 }, need = function() return Config.Craft.MilkNeeded end },
-	{ key = "branch", name = "나뭇가지", icon = "item_twigs", slot = "Slot · 나뭇가지", row = { 58, 400, 240, 70 }, need = function() return Config.Craft.BranchNeeded end },
+	{ key = "milk", name = "우유팩", icon = "item_milk", slot = "Slot · 우유팩", row = { 58, 214, 299, 78 }, need = function() return Config.Craft.MilkNeeded end },
+	{ key = "straw", name = "빨대", icon = "item_straw", slot = "Slot · 빨대 (놓기 대기)", row = { 58, 304, 299, 79 }, need = function() return Config.Craft.MilkNeeded end },
+	{ key = "branch", name = "나뭇가지", icon = "item_twigs", slot = "Slot · 나뭇가지", row = { 58, 395, 299, 78 }, need = function() return Config.Craft.BranchNeeded end },
 }
 function MG.craft()
 	local s = fresh("s05_craft", { displayOrder = 7 })
@@ -413,7 +413,6 @@ function MG.craft()
 				table.insert(left, m.name)
 			end
 		end
-		s:setText("남은 배치 2곳 · 빨대, 나뭇가지", #left > 0 and ("남은 배치 %d곳 · %s"):format(#left, table.concat(left, ", ")) or "모든 재료를 배치했어요")
 		doneCover.Visible = ready() and true or false
 	end
 	local function place(i)
@@ -725,16 +724,19 @@ function MG.morse(index)
 	local total = #Config.Morse
 	local s = fresh("s07_morse", { displayOrder = 7 })
 	s:group({ 770, 18, 380, 80 }).set(false)
-	s:group({ 830, 100, 270, 30 }).set(false)
 	s:setText("해독 진행 1 / 3", ("해독 진행 %d / %d"):format(index - 1, total))
 	-- 단계 점 3개
-	local dotR = s:rectsNamed("Dot")
+	-- 새 디자인엔 Dot 사각형이 없어서 단계 숫자 글자 자리에서 원 위치를 구함
 	local stepNames = { s:label("✓"), s:label("2"), s:label("3") }
-	for k = 1, math.min(3, #dotR) do
-		local r = dotR[k]
+	for k = 1, 3 do
 		local state = k < index and "done" or k == index and "now" or "wait"
-		s:circle(r[1] + r[3] / 2, r[2] + r[4] / 2, r[3], state == "done" and "5E9468" or state == "now" and "E8913F" or "C9BBA3")
 		local l = stepNames[k]
+		if l then
+			local tr = s.spec.texts[l:GetAttribute("Index")].r
+			local cx, cy = tr[1] + tr[3] / 2, tr[2] + tr[4] / 2
+			s:circle(cx, cy, 24, state == "done" and "5E9468" or state == "now" and "E8913F" or "C9BBA3")
+			l.TextColor3 = Color3.new(1, 1, 1)
+		end
 		if l then
 			l.Text = state == "done" and "✓" or tostring(k)
 		end
@@ -761,7 +763,7 @@ function MG.morse(index)
 	local box = s:add("TextBox", {
 		Name = "Answer",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(240, 545),
+		Position = UDim2.fromOffset(240, 626),
 		Size = UDim2.fromOffset(616, 46),
 		Text = "",
 		PlaceholderText = "해독한 글자를 입력하세요",
@@ -780,9 +782,8 @@ function MG.morse(index)
 			solved:Fire()
 		else
 			wrong += 1
-			local msg = wrong >= Config.MorseRevealAfter and ("힌트: " .. item.answer) or "다시 해 보자. 오답이면 다시 입력할 수 있어요"
-			s:setText("오답이면 다시 입력할 수 있어요", msg)
-			toast("denied", "엠마(속마음) '이게 아닌가……'", 2)
+			local msg = wrong >= Config.MorseRevealAfter and ("힌트: " .. item.answer) or "엠마(속마음) '이게 아닌가……' 다시 입력해 보자"
+			toast("denied", msg, 3)
 		end
 	end
 	s:button("Btn · 해독 완료", check)

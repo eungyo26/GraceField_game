@@ -44,7 +44,7 @@ end
 local function refresh()
 	local scene = State.scene or "S01"
 	local place = (Config.UI.PlaceByScene or {})[scene] or ""
-	screen:setText("Sub", ("DAY X · 준비의 하루 — %s %s"):format(scene, place), 2)
+	screen:setText("Sub", ("DAY X · 준비의 하루 — %s %s"):format(scene, place), 1)
 	local running = TripTimer.state.running
 	notice.set(running)
 	-- 안내 띠는 카드와 같은 그림 조각에 붙어 있어서, 타이머가 안 돌 때는 윗부분을 잘라 숨김
@@ -52,16 +52,15 @@ local function refresh()
 	if art then
 		local cut = running and 0 or 80
 		art.ImageRectOffset = Vector2.new(0, cut)
-		art.ImageRectSize = Vector2.new(583, 637 - cut)
-		art.Position = UDim2.fromOffset(669, 239 + cut)
-		art.Size = UDim2.fromOffset(583, 637 - cut)
+		art.ImageRectSize = Vector2.new(583, 635 - cut)
+		art.Position = UDim2.fromOffset(669, 238 + cut)
+		art.Size = UDim2.fromOffset(583, 635 - cut)
 	end
 	if running then
 		local e = TripTimer.elapsed()
 		local s = math.floor(e)
 		screen:setText("Time", ("%02d:%02d"):format(s // 60, s % 60))
 		screen:setText("Caption", "경과 / 10:00")
-		screen:setText("Sub", "일시정지 중에도 왕복 시간에 포함돼요 · 600초 초과 시 지연", 1)
 	end
 end
 

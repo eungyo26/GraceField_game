@@ -99,9 +99,6 @@ function SceneUI.morningNote()
 	s:setText("Meta", ("%d / %d개"):format(milk, need), 1)
 	s:setText("28", tostring(milk))
 	s:setText("/ 30개", ("/ %d개"):format(need))
-	local left = need - milk
-	s:setText("두 칸이 비어 있어요 · 아침 식사 때 더 받을 수 있어요",
-		left > 0 and ("%d칸이 비어 있어요 · 아침 식사 때 더 받을 수 있어요"):format(left) or "다 모았어요!")
 	SceneUI.present(s, { "Btn · 닫기 (Esc)" }, "Btn · 닫기 (Esc)")
 end
 
@@ -122,7 +119,8 @@ end
 function SceneUI.examResult(r)
 	local s = screen("s03_result", { displayOrder = 8 })
 	if not SceneUI._examFill then
-		SceneUI._examFill = s:fill({ 776, 693, 330, 10 }, GREEN, nil, 5)
+		s:cover({ 776, 738, 330, 10 }, "EADFC8", 5)
+		SceneUI._examFill = s:fill({ 776, 738, 330, 10 }, GREEN, nil, 5)
 	end
 	s:setText("82", tostring(r.score))
 	s:setText("값", ("%d / %d"):format(r.correct, r.total), 1)
@@ -139,21 +137,22 @@ end
 ---------------------------------------------------------------- S04 술래잡기 참여 선택 (1~4)
 function SceneUI.tagChoice()
 	local s = screen("s04_join", { displayOrder = 8 })
-	local cards = { "TagChoiceCard · 2인", "TagChoiceCard · 3~4인", "TagChoiceCard · 5~7인", "TagChoiceCard · 생략" }
-	local hl = s:cover({ 0, 0, 0, 0 }, "FFFFFF", 14, ORANGE)
-	hl.BackgroundTransparency = 1
+	local cards = { "Choice 1", "Choice 2", "Choice 3", "Choice 5" }
+	if not s._unhover then
+		-- 그림에는 2번 선택지가 '마우스 올림' 상태로 구워져 있어서 1번 칸 그림으로 덮음
+		s._unhover = s:patch(s:rect("Choice 2"), 0, -80)
+	end
+	local hl = s:cover({ 0, 0, 0, 0 }, "FDF0D6", 8, ORANGE)
+	hl.BackgroundTransparency = 0.45
 	hl.Visible = false
+	local bar = s:cover({ 15, 19, 4, 30 }, ORANGE, 2)
+	bar.Parent = hl
+	bar.Position = UDim2.fromOffset(15, 19)
 	local function highlight(i)
 		local r = s:rect(cards[i])
 		hl.Position = UDim2.fromOffset(r[1], r[2])
 		hl.Size = UDim2.fromOffset(r[3], r[4])
 		hl.Visible = true
-	end
-	for i = 1, 4 do
-		local times = Config.Tag.RoundTime[i]
-		if times then
-			s:setText("Time", ("%d초"):format(times), i)
-		end
 	end
 	local picked = 1
 	highlight(picked)
@@ -222,11 +221,11 @@ function SceneUI.collectHud()
 	if not s then
 		s = FigmaScreen.new("s05_done", { name = "GF_FX_collect", displayOrder = 6, dim = false })
 		s:only({ { 1636, 196, 240, 135 } }):hideExamples("29개면")
-		s:clipArt(Config.UI.CollectClip or { 1636, 198, 240, 108 }) -- 예시 캡션·토스트가 같이 구워진 부분 잘라냄
+		s:clipArt(Config.UI.CollectClip or { 1626, 196, 255, 128 }) -- 예시 캡션·토스트가 같이 구워진 부분 잘라냄
 		cache.collect = s
 		local boxes = {}
-		for i, y in ipairs({ 232, 256, 280 }) do
-			boxes[i] = s:cover({ 1641, y, 19, 18 }, "2B3D34", 4, "D9CFBA")
+		for i, y in ipairs({ 237, 263, 289 }) do
+			boxes[i] = s:cover({ 1641, y, 18, 18 }, "E8DEC6", 4, "4A3B2C")
 		end
 		s.boxes = boxes
 	end
@@ -245,7 +244,7 @@ function SceneUI.collectHud()
 		end
 		for i = 1, 3 do
 			local box = s.boxes[i]
-			box.BackgroundColor3 = Color3.fromHex(done[i] and "5E9468" or "2B3D34")
+			box.BackgroundColor3 = Color3.fromHex(done[i] and "5E9468" or "E8DEC6")
 			local mark = box:FindFirstChild("GF_Check")
 			if not mark then
 				mark = Instance.new("TextLabel")
@@ -296,7 +295,7 @@ function SceneUI.judge(late, elapsed)
 		cache[key] = s
 	end
 	local text = ("왕복 기록 %s  ·  %d초"):format(mmss(elapsed), math.floor(elapsed))
-	s:setText(late and "왕복 기록 11:24 · 684초 (예시)" or "왕복 기록 09:12 · 552초 (예시)", text)
+	s:setText(late and "왕복 기록 11:24 (예시)" or "왕복 기록 09:12 (예시)", text)
 	if late then
 		s:setText("마마의 의심도 ▲ (복귀 지연 1회 반영)", "마마의 의심도 ▲  (복귀 지연 1회 반영)")
 	end
@@ -310,10 +309,8 @@ function SceneUI.lightsOut()
 	if not s then
 		s = FigmaScreen.new("s09_lights", { displayOrder = 8 })
 		s:hideExamples("키 배치")
-		s.objective = s:group({ 1520, 160, 370, 60 })
 		cache.lights = s
 	end
-	s.objective.set(false)
 	for _, l in ipairs(s.labels) do
 		l.TextTransparency = 1
 	end
@@ -332,7 +329,6 @@ function SceneUI.lightsOut()
 	ev.Event:Wait()
 	conn:Disconnect()
 	pop()
-	s.objective.set(true)
 	task.wait(1.2)
 	s:hide()
 end
@@ -342,46 +338,30 @@ function SceneUI.stealthHud()
 	local s = cache.stealth
 	if not s then
 		s = FigmaScreen.new("s10_hud", { displayOrder = 6, dim = false })
-		s:only({ { 1700, 165, 181, 146 }, { 40, 847, 126, 43 }, { 1317, 1012, 579, 44 }, { 720, 800, 480, 123 } })
+		-- 새 디자인: 오른쪽 위 경계·소음 패널은 없어짐. 왼쪽 아래 상태 배지 + 가운데 아래 행동 게이지 + 키 안내만
+		s:only({ { 40, 847, 126, 43 }, { 1317, 1012, 579, 44 }, { 720, 800, 480, 100 } })
 		s:hideExamples("키 배치")
-		s.action = s:group({ 720, 800, 480, 123 })
-		s.segs = {}
-		for i, x in ipairs({ 1753, 1792, 1831 }) do
-			s.segs[i] = s:cover({ x, 225, 35, 5 }, "5D646B", 2)
-		end
-		s.bars = {}
-		for i = 1, 5 do
-			local r = s:rect("Bar" .. i)
-			s.bars[i] = s:cover(r, "5D646B", 2)
-		end
+		s.action = s:group({ 720, 800, 480, 100 })
+		s.trackCover = s:cover({ 742, 864, 436, 12 }, "E8DEC6", 6) -- 그림 속 64% 예시 채움을 가림
 		s.fill = s:fill({ 742, 864, 436, 12 }, ORANGE, nil, 6)
 		cache.stealth = s
 	end
 	local api = {}
-	local STAGE = { "평온", "경계", "수색", "발각 직전" }
-	function api.stage(n)
-		s:setText("State", STAGE[n + 1] or "")
-		for i = 1, 3 do
-			local on = i <= n
-			s.segs[i].BackgroundColor3 = on and (n >= 3 and RED or ORANGE) or Color3.fromHex("5D646B")
-		end
+	function api.stage(_n)
+		-- 경계 단계 표시는 새 디자인에서 빠짐 (발각은 SceneUI.spotted 배너로 알림)
 	end
-	function api.move(mode, noiseLevel)
+	function api.move(mode, _noiseLevel)
 		local names = { Run = "달리기", Walk = "걷는 중", Crouch = "웅크리기", Idle = "멈춤", Hidden = "숨는 중" }
-		local n = names[mode] or mode
-		s:setText("Move", n)
-		s:setText("웅크리기", n, 1)
-		for i = 1, 5 do
-			s.bars[i].BackgroundColor3 = i <= noiseLevel and (noiseLevel >= 4 and RED or GREEN) or Color3.fromHex("5D646B")
-		end
+		cache.moveName = names[mode] or mode
+		s:setText("웅크리기", cache.moveName, 1)
 	end
 	local holdId = 0
 	function api.action(on, duration)
 		holdId += 1
 		s.action.set(on)
+		s.trackCover.Visible = on
 		s.fill.frame.Visible = on
 		if on then
-			s:setText("E 길게 누르기 · 진행 64% (임시값)", "E 길게 누르기")
 			s.fill.set(0)
 			s.fill.set(1, duration)
 		end
@@ -403,10 +383,11 @@ function SceneUI.spotted(duration)
 	local s = cache.spotted
 	if not s then
 		s = FigmaScreen.new("s10_spotted", { displayOrder = 8, dim = false })
-		s:only({ { 680, 150, 580, 95 } }):hideExamples()
+		-- 새 디자인은 붉은 비네트 + 배너 + 아래쪽 HUD가 한 장. 통째로 띄우고 상태 글자만 지금 값으로 맞춤
+		s:hideExamples("키 배치")
 		cache.spotted = s
 	end
-	s:setText("Detail", "반납 완료 후 발각 · 두 결과가 모두 기록돼요")
+	s:setText("걷는 중", cache.moveName or "걷는 중")
 	s:show(0.2)
 	task.wait(duration or 3)
 	s:hide()

@@ -9,7 +9,7 @@ local FigmaScreen = require(script.Parent.FigmaScreen)
 
 local TripTimer = {}
 local LIMIT = Config.LibraryTimeLimit or 600
-local AREA = { 770, 18, 380, 80 } -- 화면 위쪽 가운데 타이머 칸
+local AREA = { 770, 10, 380, 100 } -- 화면 위쪽 가운데 타이머 칸
 local GREEN, ORANGE, RED = Color3.fromHex("6F9A7A"), Color3.fromHex("E8913F"), Color3.fromHex("D9573F")
 
 local onTime, late, onBar, lateBar
@@ -19,10 +19,11 @@ local function build()
 	end
 	onTime = FigmaScreen.new("s06_timer", { name = "GF_TripTimer", displayOrder = 9, dim = false })
 	onTime:only({ AREA }):hideExamples()
-	onBar = onTime:fill({ 904, 53, 200, 8 }, GREEN, nil, 4)
+	onTime:cover({ 903, 68, 200, 8 }, "E8DEC6", 4)
+	onBar = onTime:fill({ 903, 68, 200, 8 }, GREEN, nil, 4)
 	late = FigmaScreen.new("s07_morse", { name = "GF_TripTimerLate", displayOrder = 9, dim = false })
 	late:only({ AREA }):hideExamples()
-	lateBar = late:fill({ 914, 53, 200, 8 }, RED, nil, 4)
+	lateBar = late:fill({ 914, 69, 200, 8 }, RED, nil, 4)
 	lateBar.set(1)
 end
 
@@ -45,13 +46,11 @@ local function render(elapsed, stopped)
 			onTime:setText("07:42", mmss(elapsed))
 		end
 		onTime:setText("정시 · 10:00 이내", stopped and "정지 · 판정 중" or "정시 · 10:00 이내")
-		onTime:setText("경과 258초 / 600초 · 예시", ("경과 %d초 / %d초"):format(math.floor(elapsed), LIMIT))
 		local left = 1 - elapsed / LIMIT
 		onBar.set(left)
 		onBar.bar.BackgroundColor3 = left <= 0.1 and ORANGE or GREEN
 	else
 		late:setText("07:42", "+" .. mmss(elapsed - LIMIT))
-		late:setText("경과 258초 / 600초 · 예시", ("경과 %d초 / %d초"):format(math.floor(elapsed), LIMIT))
 	end
 end
 

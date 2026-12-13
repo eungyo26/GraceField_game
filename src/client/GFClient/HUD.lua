@@ -138,19 +138,20 @@ end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
 
 ---------------------------------------------------------------- 시간대·장소 칩 (좌상단)
-local PILL_W = { morning = 57.5, forenoon = 57.5, noon = 44.5, afternoon = 57.5, evening = 57.5, night = 44.5 }
-local chip = img(TL, "TimePlaceChip", "chip_panel", 0, 0, 0, 35, { AutomaticSize = Enum.AutomaticSize.X })
+local PILL_W = { morning = 59, forenoon = 59, noon = 46.5, afternoon = 58, evening = 56.5, night = 44.5 }
+local PILL_H = { morning = 27.5, forenoon = 27.5, noon = 27.5, afternoon = 25.5, evening = 25.5, night = 25.5 }
+local chip = img(TL, "TimePlaceChip", "chip_panel", 0, 0, 0, 40, { AutomaticSize = Enum.AutomaticSize.X })
 slice(chip, sq(16))
-local pill = img(chip, "Pill", "chip_pill_morning", 6, 6, PILL_W.morning, 23)
-local place = txt(chip, "Place", "", 6 + PILL_W.morning + 10, 7.5, 0, 20, 17, W.Medium, "fff8ea")
+local pill = img(chip, "Pill", "chip_pill_morning", 6, 6, PILL_W.morning, PILL_H.morning)
+local place = txt(chip, "Place", "", 6 + PILL_W.morning + 10, 10, 0, 20, 17, W.Medium, "2e241c")
 place.AutomaticSize = Enum.AutomaticSize.X
 new("UIPadding", { PaddingRight = UDim.new(0, 15) }, chip)
 
 ---------------------------------------------------------------- D-day 카드 (우상단)
 local ddayWrap = frame(TR, "DDayWrap", 195, 139, { LayoutOrder = 1 }) -- 카드 127 + 목표 패널까지 간격 12
-local dday = img(ddayWrap, "DDay", "hud_dday_bg", 14, 0, 181, 127) -- 컴포넌트 원본 크기(181), 오른쪽 정렬
-local ddayText = txt(dday, "DDay", "D-12", 18, 30, 160, 55, 38, W.Bold, "fff8ea", SERIF)
-local dayTime = txt(dday, "DayTime", "", 50, 91, 140, 18, 15, W.Medium, "fff8ea")
+local dday = img(ddayWrap, "DDay", "hud_dday_bg", 13.5, 0, 181.5, 124.5) -- 컴포넌트 원본 크기(181), 오른쪽 정렬
+local ddayText = txt(dday, "DDay", "D-12", 19, 30, 160, 55, 38, W.Bold, "2e241c", SERIF)
+local dayTime = txt(dday, "DayTime", "", 51, 90, 140, 18, 15, W.Medium, "2e241c")
 
 ---------------------------------------------------------------- 현재 목표 패널
 -- 피그마 표기 "팝업": 목표가 바뀌거나 체크될 때 나타났다가 OBJ_SHOW초 뒤 사라짐. Tab으로 다시 보기.
@@ -174,11 +175,11 @@ new("UIPadding", {
 }, obj)
 list(obj, 8)
 local head = frame(obj, "Header", 208, 18, { LayoutOrder = 1 })
-img(head, "Caption", "obj_header", 0, 0, 69.5, 18)
-local badge = img(head, "UpdatedBadge", "obj_badge_updated", 75, 0, 36.5, 18, { Visible = false })
-local sceneLabel = txt(head, "Scene", "", 148, 0, 60, 18, 12, W.Medium, "e6dcc6")
+img(head, "Caption", "obj_header", 0, -1, 70, 20)
+local badge = img(head, "UpdatedBadge", "obj_badge_updated", 76, -1, 35.5, 20.5, { Visible = false })
+local sceneLabel = txt(head, "Scene", "", 148, 0, 60, 18, 12, W.Medium, "6e5b49")
 sceneLabel.TextXAlignment = Enum.TextXAlignment.Right
-local title = txt(obj, "Title", "", 0, 0, 208, 22, 18, W.Bold, "ffffff")
+local title = txt(obj, "Title", "", 0, 0, 208, 22, 18, W.Bold, "2e241c")
 title.LayoutOrder = 2
 title.TextWrapped = true
 title.AutomaticSize = Enum.AutomaticSize.Y
@@ -233,24 +234,24 @@ for i, d in ipairs({ { 0, 0, 88 }, { 98, 30, 58 }, { 166, 30, 58 } }) do
 	local s = img(qs, "Slot" .. i, "hud_slot" .. i .. "_bg", d[1], d[2], d[3], d[3])
 	slotItems[i] = img(s, "Item", "hud_slot" .. i .. "_item", 0, 0, d[3], d[3])
 end
-local stamina = img(BL, "Stamina", "hud_stamina_bg", 0, 0, 331, 42, { LayoutOrder = 2 })
+local stamina = img(BL, "Stamina", "hud_stamina_bg", 0, 0, 318, 38, { LayoutOrder = 2 })
 local fill = new("Frame", {
 	Name = "Fill",
-	BackgroundColor3 = c3("cfe3a6"),
+	BackgroundColor3 = c3("6e9b63"),
 	BorderSizePixel = 0,
-	Position = UDim2.fromOffset(110, 15),
-	Size = UDim2.fromOffset(180, 12),
+	Position = UDim2.fromOffset(104.5, 13),
+	Size = UDim2.fromOffset(173, 11.5),
 }, stamina)
 new("UICorner", { CornerRadius = UDim.new(0, 6) }, fill)
-local staminaValue = txt(stamina, "Value", "100", 300, 12, 30, 18, 14, W.Bold, "fff8ea")
+local staminaValue = txt(stamina, "Value", "100", 287, 10, 30, 18, 14, W.Bold, "2e241c")
 
 ---------------------------------------------------------------- 알림 템플릿
-local DECO_W = { objective = 103.5, item = 115, denied = 140 }
+local DECO_W = { objective = 106, item = 117, denied = 142 }
 local function makeToast(kind, message)
-	local t = img(nil, "Toast_" .. kind, "toast_" .. kind .. "_panel", 0, 0, 0, 55, { AutomaticSize = Enum.AutomaticSize.X })
+	local t = img(nil, "Toast_" .. kind, "toast_" .. kind .. "_panel", 0, 0, 0, 56, { AutomaticSize = Enum.AutomaticSize.X })
 	slice(t, sq(20))
-	img(t, "Deco", "toast_" .. kind .. "_deco", 0, 0, DECO_W[kind], 55)
-	local m = txt(t, "Message", message, 56, 26, 0, 19, 16, W.Bold, "ffffff")
+	img(t, "Deco", "toast_" .. kind .. "_deco", 0, 0, DECO_W[kind], 56)
+	local m = txt(t, "Message", message, 56, 27, 0, 19, 16, W.Bold, "2e241c")
 	m.AutomaticSize = Enum.AutomaticSize.X
 	new("UIPadding", { PaddingRight = UDim.new(0, 19) }, t)
 	return t
@@ -274,8 +275,8 @@ end
 
 function HUD.setPlace(key, placeName)
 	pill.Image = A("chip_pill_" .. key)
-	pill.Size = UDim2.fromOffset(PILL_W[key] or 57.5, 23)
-	place.Position = UDim2.fromOffset(6 + (PILL_W[key] or 57.5) + 10, 7.5)
+	pill.Size = UDim2.fromOffset(PILL_W[key] or 57.5, PILL_H[key] or 27.5)
+	place.Position = UDim2.fromOffset(6 + (PILL_W[key] or 57.5) + 10, 10)
 	place.Text = placeName or ""
 end
 
@@ -318,7 +319,7 @@ end
 
 local function styleStep(row, done)
 	row.Check.Image = A(done and "obj_check_done" or "obj_check_todo")
-	row.Text.TextColor3 = done and c3("cfe3a6") or c3("ffffff")
+	row.Text.TextColor3 = done and c3("3f5e3a") or c3("6e5b49")
 	row.Text.FontFace = Font.new(BS, done and W.Regular or W.Medium)
 end
 
@@ -346,7 +347,7 @@ function HUD.setObjective(titleText, stepList)
 	for i, s in ipairs(stepList or {}) do
 		local row = frame(steps, "Step", 208, 18, { LayoutOrder = i })
 		img(row, "Check", "obj_check_todo", 0, 0, 18, 18)
-		local t = txt(row, "Text", s.text, 26, 0, 182, 18, 14, W.Medium, "ffffff")
+		local t = txt(row, "Text", s.text, 26, 0, 182, 18, 14, W.Medium, "6e5b49")
 		t.TextTruncate = Enum.TextTruncate.AtEnd
 		styleStep(row, s.done)
 		stepRows[s.id or i] = row
@@ -384,7 +385,7 @@ end
 function HUD.setStamina(value, max)
 	max = max or 100
 	local v = math.clamp(value / max, 0, 1)
-	fill.Size = UDim2.fromOffset(180 * v, 12)
+	fill.Size = UDim2.fromOffset(173 * v, 11.5)
 	fill.Visible = v > 0
 	staminaValue.Text = tostring(math.floor(value + 0.5))
 end

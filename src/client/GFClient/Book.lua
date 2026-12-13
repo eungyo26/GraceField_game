@@ -28,15 +28,18 @@ local info = {}
 local function buildInfo(s)
 	s:hideExamples()
 	-- 그림에 그려진 예시 아이템(연필·책·랜턴)은 덮고 실제 제작품을 얹음
-	local slots = s:rects("Slot · 종이 칸 (9-Slice)")
+	local slots = s:rectsNamed("Slot · 종이 칸 (9-Slice)")
 	info.slotImg = {}
 	for i, r in ipairs(slots) do
 		s:cover({ r[1] + 8, r[2] + 8, r[3] - 16, r[4] - 16 }, PAPER, 6)
 		info.slotImg[i] = s:image({ r[1] + 22, r[2] + 22, 52, 52 }, "")
 	end
-	info.agi = s:fill({ 463, 344, 388, 10 }, GREEN, nil, 5)
-	info.int = s:fill({ 463, 419, 387, 10 }, GREEN, nil, 5)
-	info.sus = s:fill({ 293, 572, 635, 16 }, ORANGE, nil, 8)
+	s:cover({ 463, 343, 388, 10 }, "EADFC8", 5)
+	s:cover({ 463, 418, 387, 10 }, "EADFC8", 5)
+	s:cover({ 293, 571, 635, 16 }, "EADFC8", 8)
+	info.agi = s:fill({ 463, 343, 388, 10 }, GREEN, nil, 5)
+	info.int = s:fill({ 463, 418, 387, 10 }, GREEN, nil, 5)
+	info.sus = s:fill({ 293, 571, 635, 16 }, ORANGE, nil, 8)
 	-- 퀘스트 행 3개 (진행 중 2 · 완료 1)
 	info.rows = {}
 	local rowRects = s:rectsNamed("info/QuestRow")
@@ -44,7 +47,7 @@ local function buildInfo(s)
 		info.rows[i] = s:group(rowRects[i], true)
 	end
 	-- 완료 칸(제목 '완료' + 행)을 비울 때는 아래쪽 빈 도트 종이를 복사해 덮음 (도트 간격 약 38.6px × 4)
-	info.doneBlank = s:patch({ 1088, 448, 684, 132 }, 0, 155)
+	info.doneBlank = s:patch({ 1088, 444, 684, 128 }, 0, 155)
 	info.doneBlank.Visible = false
 end
 
@@ -112,7 +115,6 @@ local function refreshInfo(s)
 	end
 	s:setText("진행 중", #doing > 0 and "진행 중" or "")
 	s:setText("완료", last and "완료" or "")
-	s:setText("Meta", ("진행 중 %d · 완료 %d"):format(#doing, #done), 3)
 end
 
 ---------------------------------------------------------------- 지도
