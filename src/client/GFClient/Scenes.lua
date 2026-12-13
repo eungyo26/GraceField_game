@@ -861,6 +861,12 @@ function Scenes.run(startAt)
 		if startAt >= 7 and startAt <= 8 then
 			startTimer()
 		end
+		-- 건너뛴 장면에서 끝났을 목표는 체크 (장면 번호 = 그 목표가 끝나는 장면)
+		for id, doneAt in pairs({ milk = 2, exam = 3, train = 4, branch = 5, boat = 5, library = 8, scissors = 10 }) do
+			if startAt > doneAt then
+				UI.check(id, true)
+			end
+		end
 		-- 테스트 시작 위치: 그 장면이 시작되는 곳으로 옮김 (S09~S11은 공동침실)
 		local name = Scenes.names[startAt]
 		local alt = ({ [8] = "S08_Boat", [9] = "S01_Start", [10] = "S01_Start", [11] = "S11_Bed" })[startAt]
