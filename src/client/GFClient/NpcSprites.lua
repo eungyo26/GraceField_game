@@ -248,7 +248,7 @@ local function step(dt)
 			local flat = Vector3.new(s.goto.X - pos.X, 0, s.goto.Z - pos.Z)
 			if flat.Magnitude < 0.6 then
 				s.goto = nil
-				s.force = "front"
+				s.force = (not s.afterGoto) and "front" or nil
 				s.wander = s.afterGoto
 				s.wcenter = nil
 			else
