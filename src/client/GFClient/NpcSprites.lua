@@ -91,6 +91,19 @@ function N.bringTo(key, feetPos, facing)
 	end
 end
 
+-- 이 NPC가 엠마를 따라다니게 (on=false면 멈춤)
+function N.follow(key, on)
+	for model, s in pairs(active) do
+		if string.lower(s.key) == string.lower(key) then
+			s.follow = on and true or nil
+			if on then
+				s.wander = nil
+				s.force = nil
+			end
+		end
+	end
+end
+
 function N.attach(model)
 	if active[model] or not model:IsA("Model") then
 		return
@@ -210,8 +223,27 @@ local function step(dt)
 		if not shown then
 			continue
 		end
-		-- 주변 돌아다니기 (술래잡기 때 뛰어다니는 아이들, 자유시간에 걷는 아이들)
-		if s.wander then
+		-- 엠마 따라가기 (보트 만들러 같이 갈 때 등)
+		if s.follow then
+			local r = require(script.Parent.World).root()
+			if r then
+				local pv = model:GetPivot()
+				local pos = pv.Position
+				local flat = Vector3.new(r.Position.X - pos.X, 0, r.Position.Z - pos.Z)
+				local keep = Config.NpcFollowGap or 4.5
+				if flat.Magnitude > keep then
+					local speed = math.clamp((flat.Magnitude - keep) * 3, 6, Config.NpcFollowSpeed or 20)
+					local step = flat.Unit * math.min(flat.Magnitude - keep, speed * dt)
+					-- 높이는 엠마 발 높이에 맞춤 (계단·경사)
+					local hum = r.Parent:FindFirstChildOfClass("Humanoid")
+					local footY = r.Position.Y - r.Size.Y / 2 - (hum and hum.HipHeight or 2)
+					local bb, size = model:GetBoundingBox()
+					local up = pv.Position.Y - (bb.Position.Y - size.Y / 2)
+					local np = Vector3.new(pos.X + step.X, footY + up, pos.Z + step.Z)
+					model:PivotTo(CFrame.lookAt(np, np + flat))
+				end
+			end
+		elseif s.wander then
 			local pv = model:GetPivot()
 			local pos = pv.Position
 			if not s.wcenter or s.wscene ~= s.scene then

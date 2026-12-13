@@ -422,6 +422,7 @@ local function S05()
 	I.waitFor("S05_Norman", "말 걸기", { objectText = "노먼" })
 	talk(D.S05_Norman)
 
+	require(script.Parent.NpcSprites).follow("Norman", true) -- 노먼이 같이 작업대로 감
 	goal("작업대에서 보트 만들기")
 	local unmarkBench = markSpot("S05_Workbench", Color3.fromRGB(230, 180, 80))
 	I.waitFor("S05_Workbench", "만들기")
@@ -436,6 +437,7 @@ local function S05()
 		Movement.lock()
 		Cam.front("Cam_S05")
 	end
+	require(script.Parent.NpcSprites).follow("Norman", false)
 	SceneUI.boatDone() -- 피그마 S05-02 완성 카드
 	MG.showBoat(false) -- 강가에 우유팩 보트가 보이게
 	Cam.clear()
