@@ -101,6 +101,46 @@ function MG.meal()
 	end)
 	local pop = EscStack.push(function() end)
 
+	-- 식탁 위 급식판 음식이 먹는 만큼 줄어듦 (DiningVisuals/Tray_엠마·아이들)
+	-- 급식판에서 가장 큰 파트(판)는 남기고 나머지(음식)를 진행률만큼 숨김
+	local trays = {}
+	for i, key in ipairs({ "Tray_Emma", "Tray_Norman", "Tray_Leo", "Tray_Rea" }) do
+		local tray = World.find("DiningVisuals", key)
+		if tray and rows[i] then
+			local parts, biggest, bigVol = {}, nil, -1
+			for _, d in ipairs(tray:GetDescendants()) do
+				if d:IsA("BasePart") then
+					table.insert(parts, d)
+					local v = d.Size.X * d.Size.Y * d.Size.Z
+					if v > bigVol then
+						biggest, bigVol = d, v
+					end
+				end
+			end
+			local food = {}
+			for _, d in ipairs(parts) do
+				if d ~= biggest then
+					d.LocalTransparencyModifier = 0
+					table.insert(food, d)
+				end
+			end
+			-- 위에 있는 것부터 없어지게
+			table.sort(food, function(a, b)
+				return a.Position.Y > b.Position.Y
+			end)
+			trays[i] = food
+		end
+	end
+	local function updateTrays()
+		for i, food in pairs(trays) do
+			local p = math.clamp(rows[i].value / cfg.Goal, 0, 1)
+			local gone = math.floor(p * #food + 0.0001)
+			for k, d in ipairs(food) do
+				d.LocalTransparencyModifier = k <= gone and 1 or 0
+			end
+		end
+	end
+
 	local t = cfg.Duration
 	local result = nil
 	while result == nil do
@@ -118,6 +158,7 @@ function MG.meal()
 				lead, leadV = i, r.value
 			end
 		end
+		updateTrays()
 		s:setText("엠마가 선두예요!", lead == 1 and "엠마가 선두예요!" or (rows[lead].name .. "가 앞서고 있어요"))
 		s:setText("00:20", mmss(math.ceil(math.max(0, t))))
 		local npcDone = false
