@@ -101,10 +101,10 @@ Config.RemoveOld3DCharacters = true -- 맵에 있던 3D 사람 모델을 게임 
 -- Points에 "Mama_S02" 처럼 <이름>_<장면> 마커를 찍으면 그 장면에선 거기 나옴 (표보다 우선)
 Config.NpcStaging = {
 	Mama = { S09 = "home", S10 = "free" }, -- S01은 목소리만 (사용자 요청: 시작할 때 안 보이게)
-	Norman = { S02 = { at = "Norman_S02", facing = "back", sit = true }, S03 = { at = "Norman_S03", facing = "back" }, S04 = "free", S05 = { at = "S05_Norman", wander = 4, speed = 4 }, S06 = "S08_Norman", S08 = "S08_Norman", S09 = "home", S11 = "home" },
+	Norman = { S02 = { at = "Norman_S02", facing = "back", sit = true }, S03 = { at = "Norman_S03", facing = "back", sit = true }, S04 = "free", S05 = { at = "S05_Norman", wander = 4, speed = 4 }, S06 = "S08_Norman", S08 = "S08_Norman", S09 = "home", S11 = "home" },
 	-- 표 형태: at = 설 자리("home" 또는 Points 이름), wander = 그 주변 반경(스터드), speed = 걷는 속도
-	Leo = { S02 = { at = "Leo_S02", facing = "back", sit = true }, S03 = { at = "Leo_S03", facing = "back" }, S04 = { at = "S04_Gather", wander = 16, speed = 12 }, S05 = { at = "home", wander = 12, speed = 5 } },
-	Rea = { S02 = { at = "Rea_S02", facing = "back", sit = true }, S03 = { at = "Rea_S03", facing = "back" }, S04 = { at = "S04_Gather", wander = 16, speed = 13 }, S05 = { at = "home", wander = 12, speed = 5 } },
+	Leo = { S02 = { at = "Leo_S02", facing = "back", sit = true }, S03 = { at = "Leo_S03", facing = "back", sit = true }, S04 = { at = "S04_Gather", wander = 16, speed = 12 }, S05 = { at = "home", wander = 12, speed = 5 } },
+	Rea = { S02 = { at = "Rea_S02", facing = "back", sit = true }, S03 = { at = "Rea_S03", facing = "back", sit = true }, S04 = { at = "S04_Gather", wander = 16, speed = 13 }, S05 = { at = "home", wander = 12, speed = 5 } },
 	Phil = { S04 = "free" }, -- 술래잡기 술래 (미니게임이 움직임)
 }
 

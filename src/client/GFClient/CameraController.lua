@@ -269,7 +269,11 @@ local function updateRoofs(r)
 	end
 	Cam.indoors = indoors
 	-- 카메라 쪽 방향 (수평)
-	local off = Cam.offset()
+	-- 실제 카메라 위치 기준 (고정 구역 카메라·정면 카메라일 때도 앞쪽 벽이 숨겨지게)
+	local off = camera.CFrame.Position - r.Position
+	if Vector3.new(off.X, 0, off.Z).Magnitude < 1 then
+		off = Cam.offset()
+	end
 	local camDir = Vector3.new(off.X, 0, off.Z).Unit
 	local h = cfg.RoofHeight or 5
 	for part in pairs(allParts) do
