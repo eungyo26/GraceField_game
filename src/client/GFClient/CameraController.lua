@@ -152,6 +152,24 @@ local roofSet = {}
 local propSize = {} -- 모델 → 크기 (캐시)
 local lastRoofCheck = 0
 
+-- 단면 뷰에서도 숨기지 않을 벽 (Config.Camera.KeepWalls = { "모델이름/파트이름", ... })
+local keepCache = {}
+local function keepWall(part)
+	local v = keepCache[part]
+	if v == nil then
+		v = false
+		local key = (part.Parent and part.Parent.Name or "") .. "/" .. part.Name
+		for _, k in ipairs(Config.Camera.KeepWalls or {}) do
+			if k == key then
+				v = true
+				break
+			end
+		end
+		keepCache[part] = v
+	end
+	return v
+end
+
 local function updateRoofs(r)
 	local cfg = Config.Camera
 	local hum = r.Parent and r.Parent:FindFirstChildOfClass("Humanoid")
@@ -263,7 +281,7 @@ local function updateRoofs(r)
 			elseif center > footY + h + (cfg.RoofCenterExtra or 4) then
 				-- 중심이 머리보다 한참 위인 것 (기울어진 지붕·서까래·높은 외벽)
 				set[part] = 1
-			elseif room and not room.corridor and top > footY + 4 then
+			elseif room and not room.corridor and top > footY + 4 and not keepWall(part) then
 				-- 실내: 지금 들어간 방의 카메라 쪽 벽만 숨김 (단면 뷰). 옆방·복도 벽은 그대로
 				local hx = (math.abs(cf.RightVector.X) * sz.X + math.abs(cf.UpVector.X) * sz.Y + math.abs(cf.LookVector.X) * sz.Z) / 2
 				local hz = (math.abs(cf.RightVector.Z) * sz.X + math.abs(cf.UpVector.Z) * sz.Y + math.abs(cf.LookVector.Z) * sz.Z) / 2

@@ -331,7 +331,10 @@ function HUD.setScene(scene)
 end
 
 local function styleStep(row, done)
-	row.Check.Image = A(done and "obj_check_done" or "obj_check_todo")
+	-- 미완료 칸은 피그마처럼 진한 테두리 네모 (뽑은 그림은 테두리가 흐려서 코드로 그림)
+	row.Check.Image = done and A("obj_check_done") or ""
+	row.Check.BackgroundTransparency = done and 1 or 0
+	row.Check.UIStroke.Enabled = not done
 	row.Text.TextColor3 = done and c3("3f5e3a") or c3("6e5b49")
 	row.Text.FontFace = Font.new(BS, done and W.Regular or W.Medium)
 end
@@ -359,7 +362,9 @@ function HUD.setObjective(titleText, stepList)
 	stepRows = {}
 	for i, s in ipairs(stepList or {}) do
 		local row = frame(steps, "Step", 208, 18, { LayoutOrder = i })
-		img(row, "Check", "obj_check_todo", 0, 0, 18, 18)
+		local chk = img(row, "Check", "obj_check_todo", 1, 1, 16, 16, { BackgroundColor3 = c3("fffdf7") })
+		new("UICorner", { CornerRadius = UDim.new(0, 4) }, chk)
+		new("UIStroke", { Color = c3("4a3b2c"), Thickness = 1.5 }, chk)
 		local t = txt(row, "Text", s.text, 26, 0, 182, 18, 14, W.Medium, "6e5b49")
 		t.TextTruncate = Enum.TextTruncate.AtEnd
 		styleStep(row, s.done)
