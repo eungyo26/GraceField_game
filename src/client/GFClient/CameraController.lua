@@ -221,6 +221,18 @@ local function updateRoofs(r)
 			end
 		end
 	end
+	-- 천장이 안 잡히는 건물(예: 도서관)도 있으니, 사방이 벽으로 막혀 있으면 실내로 봄
+	if not indoors then
+		local hits = 0
+		for _, d in ipairs({ Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(0, 0, -1) }) do
+			if solidCast(Vector3.new(r.Position.X, footY + 6, r.Position.Z), d * (cfg.EnclosedRayLength or 40)) then
+				hits += 1
+			end
+		end
+		if hits >= 4 then
+			indoors = true
+		end
+	end
 	-- 지금 들어간 방의 범위(수평 상자): 허리·머리 위 높이에서 네 방향으로 벽까지 거리
 	-- 방 안에 있는 동안은 상자를 유지해서 걸을 때 깜빡이지 않게
 	local room = Cam.room
